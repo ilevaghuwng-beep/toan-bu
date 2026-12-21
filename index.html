@@ -1,0 +1,4061 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pixel Anime Combat vs Quái Vật &amp; Boss</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: radial-gradient(circle at top, #1d274b 0%, #090c16 74%);
+        color: #f4f6fb;
+        font-family: "Courier New", Courier, monospace;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 14px;
+        user-select: none;
+      }
+      .hud {
+        width: 860px;
+        max-width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background: linear-gradient(180deg, #1d2642 0%, #111626 100%);
+        border: 3px solid #445791;
+        box-shadow: 0 6px 0 #090c14;
+        padding: 10px 14px;
+        margin-bottom: 8px;
+        image-rendering: pixelated;
+      }
+      .bars {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 210px;
+      }
+      .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: bold;
+      }
+      .bar-track {
+        flex: 1;
+        height: 14px;
+        background: #090c14;
+        border: 2px solid #5369ab;
+        overflow: hidden;
+      }
+      .hp-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #be123c, #fb7185);
+        transition: width 0.12s linear;
+      }
+      .mp-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #0369a1, #38bdf8);
+        transition: width 0.12s linear;
+      }
+      .weapon-box {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        background: #0d1322;
+        border: 2px solid #324270;
+        padding: 7px 10px;
+        min-width: 295px;
+      }
+      .weapon-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        font-weight: bold;
+        color: #67e8f9;
+        gap: 8px;
+      }
+      .hud-btn-row {
+        display: flex;
+        gap: 6px;
+      }
+      .menu-open-btn {
+        flex: 1;
+        background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+        color: #111827;
+        border: 2px solid #fde68a;
+        box-shadow: 0 3px 0 #78350f;
+        padding: 5px 7px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .inv-btn {
+        flex: 1;
+        background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+        color: #ffffff;
+        border: 2px solid #bfdbfe;
+        box-shadow: 0 3px 0 #1e3a8a;
+        padding: 5px 7px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .auto-btn {
+        background: #1e293b;
+        color: #cbd5e1;
+        border: 2px solid #64748b;
+        box-shadow: 0 3px 0 #0f172a;
+        padding: 5px 8px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .auto-btn.active {
+        background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+        color: #062016;
+        border-color: #a7f3d0;
+        box-shadow: 0 3px 0 #064e3b;
+      }
+      .menu-open-btn:hover,
+      .inv-btn:hover,
+      .auto-btn:hover {
+        filter: brightness(1.08);
+      }
+      .stats {
+        text-align: right;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      .wave-badge {
+        color: #ffd166;
+        font-weight: bold;
+        font-size: 13px;
+      }
+      .gold-text {
+        color: #fbbf24;
+        font-weight: bold;
+      }
+      .streak-text {
+        color: #ff6b8b;
+        font-weight: bold;
+      }
+      .quest-bar {
+        width: 860px;
+        max-width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: #12182b;
+        border: 2px solid #334373;
+        padding: 7px 14px;
+        margin-bottom: 10px;
+        font-size: 12px;
+      }
+      .quest-title {
+        color: #38bdf8;
+        font-weight: bold;
+      }
+      .quest-reward {
+        color: #fbbf24;
+        font-weight: bold;
+        white-space: nowrap;
+      }
+      .stage-wrap {
+        position: relative;
+        width: 860px;
+        max-width: 100%;
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 860 / 450;
+        display: block;
+        background: #14192d;
+        border: 4px solid #445791;
+        image-rendering: pixelated;
+        cursor: crosshair;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      }
+
+      /* Overlay Panels [M], [I], Boss Loot Modal, Gacha Jackpot Modal */
+      .overlay-panel {
+        display: none;
+        position: absolute;
+        inset: 8px;
+        background: rgba(9, 13, 26, 0.97);
+        border: 3px solid #fbbf24;
+        box-shadow: 0 0 0 4px rgba(5, 8, 16, 0.88);
+        padding: 12px 14px;
+        z-index: 20;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-y: auto;
+      }
+      .overlay-panel.open {
+        display: flex;
+      }
+      .overlay-panel.inv-panel {
+        border-color: #60a5fa;
+      }
+
+      .boss-loot-modal {
+        display: none;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 440px;
+        max-width: calc(100% - 28px);
+        background: linear-gradient(180deg, #161f3a 0%, #0b1020 100%);
+        border: 3px solid #fb7185;
+        box-shadow:
+          0 0 0 4px #070a13,
+          0 14px 34px rgba(0, 0, 0, 0.85);
+        padding: 16px 18px;
+        z-index: 30;
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+      }
+      .boss-loot-modal.open {
+        display: flex;
+      }
+      .boss-loot-badge {
+        font-size: 12px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        color: #fda4af;
+      }
+      .boss-loot-card {
+        background: #090e1c;
+        border: 2px solid #475569;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .boss-loot-rarity {
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .boss-loot-name {
+        font-size: 18px;
+        font-weight: bold;
+        color: #f8fafc;
+      }
+      .boss-loot-stats {
+        font-size: 12.5px;
+        color: #cbd5e1;
+        line-height: 1.45;
+      }
+      .boss-loot-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .menu-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #28365e;
+        padding-bottom: 7px;
+        gap: 10px;
+      }
+      .menu-title {
+        font-size: 14px;
+        font-weight: bold;
+        color: #ffd166;
+      }
+      .inv-panel .menu-title {
+        color: #93c5fd;
+      }
+      .menu-gold-pill {
+        background: #1a2238;
+        border: 2px solid #fbbf24;
+        color: #fbbf24;
+        padding: 3px 10px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .close-btn {
+        background: #252f4f;
+        color: #f8fafc;
+        border: 2px solid #596ca8;
+        padding: 4px 10px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 8px 0;
+      }
+      @media (max-width: 820px) {
+        .menu-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 540px) {
+        .menu-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .menu-card {
+        background: #121a30;
+        border: 2px solid #2e3f6e;
+        padding: 8px 9px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .card-heading {
+        font-size: 11px;
+        font-weight: bold;
+        color: #38bdf8;
+        margin-bottom: 3px;
+      }
+      .card-sub {
+        font-size: 10.5px;
+        color: #e2e8f0;
+        line-height: 1.38;
+      }
+      .rate-box {
+        background: #0b1020;
+        border: 1px solid #25345e;
+        padding: 4px 6px;
+        margin: 4px 0;
+        font-size: 10px;
+        line-height: 1.38;
+      }
+      .rate-row {
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+      }
+      .btn-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .action-btn {
+        padding: 6px 10px;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+        border: 2px solid #fde68a;
+        background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+        color: #111827;
+      }
+      .menu-card .action-btn {
+        width: 100%;
+        font-size: 10.5px;
+        padding: 5px 7px;
+      }
+      .action-btn.purple {
+        background: linear-gradient(180deg, #e879f9 0%, #9333ea 100%);
+        border-color: #f5d0fe;
+        color: #fff;
+      }
+      .action-btn.cyan {
+        background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+        border-color: #bae6fd;
+        color: #081322;
+      }
+      .action-btn.emerald {
+        background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+        border-color: #a7f3d0;
+        color: #062016;
+      }
+      .action-btn:disabled {
+        background: #222b45;
+        border-color: #38466e;
+        color: #7d8cb8;
+        cursor: not-allowed;
+      }
+
+      .inv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin: 8px 0;
+        flex: 1;
+        min-height: 0;
+      }
+      @media (max-width: 720px) {
+        .inv-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .inv-col {
+        background: #11182c;
+        border: 2px solid #2b3c6b;
+        padding: 8px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        overflow-y: auto;
+        max-height: 285px;
+      }
+      .inv-col-title {
+        font-size: 11.5px;
+        font-weight: bold;
+        color: #93c5fd;
+        border-bottom: 1px solid #253561;
+        padding-bottom: 4px;
+      }
+      .inv-item {
+        background: #0b1020;
+        border: 1.5px solid #263663;
+        padding: 6px 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 10.5px;
+      }
+      .inv-item-info {
+        line-height: 1.35;
+      }
+      .inv-equip-btn {
+        padding: 4px 8px;
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: bold;
+        cursor: pointer;
+        border: 1.5px solid #93c5fd;
+        background: #1d4ed8;
+        color: #fff;
+        white-space: nowrap;
+      }
+      .inv-equip-btn.active {
+        background: #065f46;
+        border-color: #34d399;
+        color: #a7f3d0;
+        cursor: default;
+      }
+
+      .menu-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 10.5px;
+        color: #94a3b8;
+        border-top: 1px solid #243257;
+        padding-top: 5px;
+      }
+      .controls {
+        width: 860px;
+        max-width: 100%;
+        margin-top: 10px;
+        padding: 10px 14px;
+        background: #141a2b;
+        border: 2px solid #2b365c;
+        font-size: 12px;
+        color: #b8c4e6;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      kbd {
+        background: #252f4f;
+        border: 1px solid #596ca8;
+        padding: 2px 6px;
+        color: #fff;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="hud">
+      <div class="bars">
+        <div class="bar-row">
+          <span>HP</span>
+          <div class="bar-track">
+            <div id="hpBar" class="hp-fill" style="width: 100%"></div>
+          </div>
+          <span id="hpText">100/100</span>
+        </div>
+        <div class="bar-row">
+          <span>MP</span>
+          <div class="bar-track">
+            <div id="mpBar" class="mp-fill" style="width: 0%"></div>
+          </div>
+          <span id="mpText">0/100</span>
+        </div>
+      </div>
+
+      <div class="weapon-box">
+        <div class="weapon-top">
+          <span id="hudWeaponLv">LV.1 / 100 · ATK 22</span>
+          <span id="hudWeaponName">LAM CƠ BẢN</span>
+        </div>
+        <div class="hud-btn-row">
+          <button id="menuOpenBtn" class="menu-open-btn" type="button">
+            MENU [M]
+          </button>
+          <button id="invOpenBtn" class="inv-btn" type="button">
+            INVENTORY [I]
+          </button>
+          <button id="autoPlayBtn" class="auto-btn" type="button">
+            AUTO: OFF [T]
+          </button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="wave-badge" id="waveText">WAVE 1 · ĐÊM TRĂNG XANH</div>
+        <div>
+          GOLD: <span id="goldText" class="gold-text">0G</span> · STREAK:
+          <span id="streakText" class="streak-text">0 (+0%)</span>
+        </div>
+        <div>
+          SCORE: <span id="scoreText">0</span> · KO: <span id="koText">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quest-bar">
+      <div>
+        <span class="quest-title">NHIỆM VỤ:</span>
+        <span id="questDesc">Đang tải...</span>
+      </div>
+      <div id="questReward" class="quest-reward">+0G</div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="gameCanvas" width="860" height="450"></canvas>
+
+      <!-- Bảng hiển thị item Boss rơi ngay khi kill Boss -->
+      <div
+        id="bossLootModal"
+        class="boss-loot-modal"
+        role="dialog"
+        aria-label="Vật phẩm rơi từ Boss"
+      >
+        <div class="boss-loot-badge" id="bossLootSource">
+          BOSS ĐÃ BỊ HẠ GỤC · VẬT PHẨM RƠI
+        </div>
+        <div class="boss-loot-card" id="bossLootCard">
+          <div class="boss-loot-rarity" id="bossLootRarity">
+            [MYTHIC] VŨ KHÍ
+          </div>
+          <div class="boss-loot-name" id="bossLootName">
+            Thiên Đế Vô Song Kiếm
+          </div>
+          <div class="boss-loot-stats" id="bossLootStats">
+            +95 ATK · Đã thêm vào Inventory [I]
+          </div>
+        </div>
+        <div class="boss-loot-actions">
+          <button id="bossOpenInvBtn" class="action-btn cyan" type="button">
+            MỞ INVENTORY [I]
+          </button>
+          <button id="bossContinueBtn" class="action-btn emerald" type="button">
+            TIẾP TỤC CHIẾN ĐẤU
+          </button>
+        </div>
+      </div>
+
+      <!-- Hộp thoại hỏi có muốn quay tiếp khi trúng MYTHIC hoặc LEGENDARY -->
+      <div
+        id="gachaJackpotModal"
+        class="boss-loot-modal"
+        style="z-index: 35"
+        role="dialog"
+        aria-label="Xác nhận quay tiếp Gacha"
+      >
+        <div class="boss-loot-badge" id="jackpotBadge">
+          NỔ HŨ HIẾM · BẠN CÓ MUỐN QUAY TIẾP?
+        </div>
+        <div class="boss-loot-card" id="jackpotCard">
+          <div class="boss-loot-rarity" id="jackpotRarity">[MYTHIC] SKIN</div>
+          <div class="boss-loot-name" id="jackpotName">Thiên Hà Thần Kiếm</div>
+          <div class="boss-loot-stats" id="jackpotStats">Gold hiện có: 0G</div>
+        </div>
+        <div class="boss-loot-actions">
+          <button
+            id="jackpotRollAgainBtn"
+            class="action-btn purple"
+            type="button"
+          >
+            QUAY TIẾP
+          </button>
+          <button id="jackpotStopBtn" class="action-btn emerald" type="button">
+            DỪNG LẠI
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu [M] -->
+      <div
+        id="gameMenu"
+        class="overlay-panel"
+        role="dialog"
+        aria-label="Menu Nâng Cấp, Gacha Skin và Gacha Pet"
+      >
+        <div class="menu-head">
+          <div class="menu-title">MENU CHIẾN ĐẤU (GAME ĐANG TẠM DỪNG)</div>
+          <div class="menu-gold-pill">
+            GOLD: <span id="menuGoldText">0G</span>
+          </div>
+          <button id="closeMenuBtn" class="close-btn" type="button">
+            TẮT MENU [M]
+          </button>
+        </div>
+
+        <div class="menu-grid">
+          <div class="menu-card">
+            <div>
+              <div class="card-heading">VŨ KHÍ (LV 1 - 100)</div>
+              <div class="card-sub" id="upgSummary">
+                Cấp: <b>LV.1 / 100</b><br />
+                ATK gốc: <b>20</b> → <b>23</b><br />
+                Tầm: <b>70px</b> · Lưỡi: <b>24px</b>
+              </div>
+            </div>
+            <div class="btn-stack">
+              <button id="upgOneBtn" class="action-btn" type="button">
+                NÂNG +1 LV · 35G
+              </button>
+              <button id="upgFiveBtn" class="action-btn cyan" type="button">
+                NÂNG +5 LV · 195G
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div>
+              <div class="card-heading">GIÁP &amp; MÁU (TRÂU HƠN)</div>
+              <div class="card-sub" id="tankSummary">
+                Máu tối đa: <b>100 HP</b><br />
+                Giáp hiện tại: <b>LV.0 (0% giảm sát thương)</b>
+              </div>
+            </div>
+            <div class="btn-stack">
+              <button id="upgHpBtn" class="action-btn emerald" type="button">
+                +25 MAX HP · 35G
+              </button>
+              <button id="upgArmorBtn" class="action-btn cyan" type="button">
+                +1 GIÁP · 40G
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div>
+              <div class="card-heading">GACHA SKIN (MYTHIC 1.0%)</div>
+              <div class="card-sub">
+                Skin: <b id="gachaSkinName">Lam Cơ Bản</b>
+              </div>
+              <div class="rate-box" id="skinRateBox"></div>
+              <div class="card-sub" id="gachaLastResult" style="color: #ffd166">
+                Chưa quay gacha skin.
+              </div>
+            </div>
+            <div class="btn-stack">
+              <button id="gachaRollBtn" class="action-btn purple" type="button">
+                QUAY SKIN · 75G
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-card">
+            <div>
+              <div class="card-heading">GACHA PET (MYTHIC 1.0%)</div>
+              <div class="card-sub">
+                Pet: <b id="petNameText">Tiểu Hồn Thạch</b>
+              </div>
+              <div
+                class="card-sub"
+                id="petSupportDesc"
+                style="color: #a7f3d0; margin-top: 2px"
+              >
+                Hút xu tầm xa (225px) &amp; +20% xu nhặt.
+              </div>
+              <div class="rate-box" id="petRateBox"></div>
+              <div class="card-sub" id="petLastResult" style="color: #ffd166">
+                Chưa quay gacha pet.
+              </div>
+            </div>
+            <div class="btn-stack">
+              <button id="petRollBtn" class="action-btn emerald" type="button">
+                QUAY PET · 85G
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-foot">
+          <span
+            >Mỗi <b>5 WAVE</b> xuất hiện <b>BOSS</b> rơi trang bị Vũ khí &amp;
+            Giáp vào <b>INVENTORY [I]</b>.</span
+          >
+          <span>Nhấn <b>[M]</b> hoặc <b>[ESC]</b> để tiếp tục.</span>
+        </div>
+      </div>
+
+      <!-- Inventory [I] -->
+      <div
+        id="invPanel"
+        class="overlay-panel inv-panel"
+        role="dialog"
+        aria-label="Inventory Trang Bị Rơi Từ Boss, Skin và Pet"
+      >
+        <div class="menu-head">
+          <div class="menu-title">INVENTORY · ĐỒ BOSS RƠI, SKIN &amp; PET</div>
+          <div class="menu-gold-pill" id="invCountPill">ĐỒ RƠI: 0</div>
+          <button id="closeInvBtn" class="close-btn" type="button">
+            ĐÓNG [I]
+          </button>
+        </div>
+
+        <div class="inv-grid">
+          <div class="inv-col">
+            <div class="inv-col-title">
+              TRANG BỊ RƠI TỪ BOSS (VŨ KHÍ &amp; GIÁP)
+            </div>
+            <div id="bossLootList" class="btn-stack"></div>
+          </div>
+
+          <div class="inv-col">
+            <div class="inv-col-title">SKIN VŨ KHÍ &amp; PET ĐÃ SỞ HỮU</div>
+            <div id="cosmeticList" class="btn-stack"></div>
+          </div>
+        </div>
+
+        <div class="menu-foot">
+          <span
+            >Hạ Boss ở <b>Wave 5, 10, 15...</b> để nhận thêm Vũ khí &amp; Giáp
+            từ <b>COMMON</b> đến <b>MYTHIC</b>.</span
+          >
+          <span>Nhấn <b>[I]</b> hoặc <b>[ESC]</b> để đóng.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <kbd>A</kbd>/<kbd>D</kbd> hoặc <kbd>←</kbd>/<kbd>→</kbd> Di chuyển ·
+        <kbd>W</kbd>/<kbd>Space</kbd> Nhảy · <kbd>Click</kbd> Chém
+      </div>
+      <div>
+        <kbd>X</kbd> Lướt Chém · <kbd>Q</kbd> Khiên &amp; HP · <kbd>L</kbd>/<kbd
+          >C</kbd
+        >
+        Nổ Kiếm · <kbd>I</kbd> Túi Đồ · <kbd>T</kbd> Auto · <kbd>M</kbd> Menu
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const hpBar = document.getElementById("hpBar");
+      const mpBar = document.getElementById("mpBar");
+      const hpText = document.getElementById("hpText");
+      const mpText = document.getElementById("mpText");
+      const waveText = document.getElementById("waveText");
+      const goldText = document.getElementById("goldText");
+      const streakText = document.getElementById("streakText");
+      const scoreText = document.getElementById("scoreText");
+      const koText = document.getElementById("koText");
+      const hudWeaponLv = document.getElementById("hudWeaponLv");
+      const hudWeaponName = document.getElementById("hudWeaponName");
+      const menuOpenBtn = document.getElementById("menuOpenBtn");
+      const invOpenBtn = document.getElementById("invOpenBtn");
+      const autoPlayBtn = document.getElementById("autoPlayBtn");
+      const questDesc = document.getElementById("questDesc");
+      const questReward = document.getElementById("questReward");
+
+      const bossLootModal = document.getElementById("bossLootModal");
+      const bossLootSource = document.getElementById("bossLootSource");
+      const bossLootCard = document.getElementById("bossLootCard");
+      const bossLootRarity = document.getElementById("bossLootRarity");
+      const bossLootName = document.getElementById("bossLootName");
+      const bossLootStats = document.getElementById("bossLootStats");
+      const bossOpenInvBtn = document.getElementById("bossOpenInvBtn");
+      const bossContinueBtn = document.getElementById("bossContinueBtn");
+
+      const gachaJackpotModal = document.getElementById("gachaJackpotModal");
+      const jackpotBadge = document.getElementById("jackpotBadge");
+      const jackpotCard = document.getElementById("jackpotCard");
+      const jackpotRarity = document.getElementById("jackpotRarity");
+      const jackpotName = document.getElementById("jackpotName");
+      const jackpotStats = document.getElementById("jackpotStats");
+      const jackpotRollAgainBtn = document.getElementById(
+        "jackpotRollAgainBtn",
+      );
+      const jackpotStopBtn = document.getElementById("jackpotStopBtn");
+
+      const gameMenu = document.getElementById("gameMenu");
+      const closeMenuBtn = document.getElementById("closeMenuBtn");
+      const menuGoldText = document.getElementById("menuGoldText");
+      const upgSummary = document.getElementById("upgSummary");
+      const upgOneBtn = document.getElementById("upgOneBtn");
+      const upgFiveBtn = document.getElementById("upgFiveBtn");
+      const tankSummary = document.getElementById("tankSummary");
+      const upgHpBtn = document.getElementById("upgHpBtn");
+      const upgArmorBtn = document.getElementById("upgArmorBtn");
+      const gachaSkinName = document.getElementById("gachaSkinName");
+      const skinRateBox = document.getElementById("skinRateBox");
+      const gachaLastResult = document.getElementById("gachaLastResult");
+      const gachaRollBtn = document.getElementById("gachaRollBtn");
+      const petNameText = document.getElementById("petNameText");
+      const petSupportDesc = document.getElementById("petSupportDesc");
+      const petRateBox = document.getElementById("petRateBox");
+      const petLastResult = document.getElementById("petLastResult");
+      const petRollBtn = document.getElementById("petRollBtn");
+
+      const invPanel = document.getElementById("invPanel");
+      const closeInvBtn = document.getElementById("closeInvBtn");
+      const invCountPill = document.getElementById("invCountPill");
+      const bossLootList = document.getElementById("bossLootList");
+      const cosmeticList = document.getElementById("cosmeticList");
+
+      const MAX_WEAPON_LV = 100;
+      const MAX_ARMOR_LV = 40;
+      const GACHA_COST = 75;
+      const GACHA_REFUND = 30;
+      const PET_GACHA_COST = 85;
+      const PET_GACHA_REFUND = 35;
+      const STREAK_BONUS_PER_KILL = 0.02;
+      const MAX_STREAK_BONUS = 0.5;
+
+      const WAVE_THEMES = [
+        {
+          name: "ĐÊM TRĂNG XANH",
+          skyTop: "#0a0f20",
+          skyMid: "#16203d",
+          skyBot: "#242e57",
+          celestialHalo: "rgba(255, 232, 163, 0.16)",
+          celestialFill: "#ffe8a3",
+          celestialCut: "#141c36",
+          mountainFar: "#141c36",
+          mountainNear: "#1d2747",
+          pillar: "#25325c",
+          pillarCap: "#34467d",
+          ground: "#1a2340",
+          grassTop: "#34d399",
+          grassMid: "#10b981",
+          grassBot: "#047857",
+          tile: "#293866",
+        },
+        {
+          name: "HOÀNG HÔN ĐỎ TÍM",
+          skyTop: "#1a0924",
+          skyMid: "#471437",
+          skyBot: "#7d223c",
+          celestialHalo: "rgba(251, 146, 60, 0.2)",
+          celestialFill: "#fb923c",
+          celestialCut: "#3b102c",
+          mountainFar: "#240d24",
+          mountainNear: "#331333",
+          pillar: "#421940",
+          pillarCap: "#5c2459",
+          ground: "#211026",
+          grassTop: "#fb7185",
+          grassMid: "#e11d48",
+          grassBot: "#9f1239",
+          tile: "#3b1d42",
+        },
+        {
+          name: "BÌNH MINH NGỌC BÍCH",
+          skyTop: "#061e29",
+          skyMid: "#0d414d",
+          skyBot: "#19696b",
+          celestialHalo: "rgba(167, 243, 208, 0.18)",
+          celestialFill: "#a7f3d0",
+          celestialCut: "#0b3842",
+          mountainFar: "#092830",
+          mountainNear: "#0f3c47",
+          pillar: "#154f5c",
+          pillarCap: "#206e80",
+          ground: "#0d262e",
+          grassTop: "#5eead4",
+          grassMid: "#14b8a6",
+          grassBot: "#0f766e",
+          tile: "#174352",
+        },
+        {
+          name: "BÃO TÍM HẮC ÁM",
+          skyTop: "#0e071f",
+          skyMid: "#241345",
+          skyBot: "#3d2070",
+          celestialHalo: "rgba(216, 180, 254, 0.18)",
+          celestialFill: "#e9d5ff",
+          celestialCut: "#1d1038",
+          mountainFar: "#150c2b",
+          mountainNear: "#201240",
+          pillar: "#2b1854",
+          pillarCap: "#3e2478",
+          ground: "#140b29",
+          grassTop: "#d8b4fe",
+          grassMid: "#a855f7",
+          grassBot: "#7e22ce",
+          tile: "#26174a",
+        },
+        {
+          name: "VÙNG ĐẤT VÀNG RỰC",
+          skyTop: "#1f1405",
+          skyMid: "#452f0b",
+          skyBot: "#6e4b11",
+          celestialHalo: "rgba(254, 240, 138, 0.22)",
+          celestialFill: "#fef08a",
+          celestialCut: "#3a2709",
+          mountainFar: "#261905",
+          mountainNear: "#382508",
+          pillar: "#4a320d",
+          pillarCap: "#664613",
+          ground: "#241706",
+          grassTop: "#fde047",
+          grassMid: "#eab308",
+          grassBot: "#a16207",
+          tile: "#3d290a",
+        },
+      ];
+
+      const TIER_ORDER = ["COMMON", "RARE", "EPIC", "MYTHIC"];
+
+      const RARITY_STYLES = {
+        COMMON: {
+          label: "COMMON",
+          color: "#cbd5e1",
+          atkBonus: 12,
+          armorBonus: 2,
+          hpBonus: 15,
+          weight: 58,
+        },
+        RARE: {
+          label: "RARE",
+          color: "#38bdf8",
+          atkBonus: 28,
+          armorBonus: 5,
+          hpBonus: 35,
+          weight: 27,
+        },
+        EPIC: {
+          label: "EPIC",
+          color: "#c084fc",
+          atkBonus: 54,
+          armorBonus: 9,
+          hpBonus: 65,
+          weight: 12,
+        },
+        MYTHIC: {
+          label: "MYTHIC",
+          color: "#fb7185",
+          atkBonus: 95,
+          armorBonus: 15,
+          hpBonus: 115,
+          weight: 3,
+        },
+        LEGENDARY: {
+          label: "LEGENDARY",
+          color: "#fbbf24",
+          atkBonus: 125,
+          armorBonus: 20,
+          hpBonus: 150,
+          weight: 0,
+        },
+      };
+
+      const GACHA_SKINS = [
+        {
+          id: "cyan_base",
+          name: "Lam Cơ Bản",
+          rarity: "COMMON",
+          mult: 1.0,
+          weight: 46,
+          primary: "#67e8f9",
+          secondary: "#0284c7",
+        },
+        {
+          id: "jade_leaf",
+          name: "Lục Bảo Rừng",
+          rarity: "COMMON",
+          mult: 1.06,
+          weight: 22,
+          primary: "#6ee7b7",
+          secondary: "#059669",
+        },
+        {
+          id: "frost_edge",
+          name: "Hàn Băng Kiếm",
+          rarity: "RARE",
+          mult: 1.2,
+          weight: 16,
+          primary: "#bae6fd",
+          secondary: "#2563eb",
+        },
+        {
+          id: "volt_spark",
+          name: "Lôi Quang Kiếm",
+          rarity: "RARE",
+          mult: 1.28,
+          weight: 9,
+          primary: "#fef08a",
+          secondary: "#eab308",
+        },
+        {
+          id: "crimson_flame",
+          name: "Hỏa Ngục Kiếm",
+          rarity: "EPIC",
+          mult: 1.48,
+          weight: 6,
+          primary: "#fda4af",
+          secondary: "#e11d48",
+        },
+        {
+          id: "astral_mythic",
+          name: "Thiên Hà Thần Kiếm",
+          rarity: "MYTHIC",
+          mult: 1.8,
+          weight: 1,
+          primary: "#f5d0fe",
+          secondary: "#9333ea",
+        },
+      ];
+
+      const GACHA_PETS = [
+        {
+          id: "soul_wisp",
+          name: "Tiểu Hồn Thạch",
+          rarity: "COMMON",
+          weight: 50,
+          color: "#6ee7b7",
+          accent: "#ecfdf5",
+          supportText: "Hút xu tầm xa (225px) & +20% xu nhặt.",
+        },
+        {
+          id: "aqua_sprite",
+          name: "Thủy Linh Hộ Vệ",
+          rarity: "RARE",
+          weight: 30,
+          color: "#38bdf8",
+          accent: "#e0f2fe",
+          supportText: "Mỗi 5.5s hồi 10 HP; khi HP < 45% tạo khiên.",
+        },
+        {
+          id: "storm_kirin",
+          name: "Lôi Kỳ Lân",
+          rarity: "EPIC",
+          weight: 19,
+          color: "#c084fc",
+          accent: "#f3e8ff",
+          supportText: "Mỗi 3.6s phóng sét gây sát thương & đẩy lùi quái.",
+        },
+        {
+          id: "celestial_phoenix",
+          name: "Thiên Phượng Hoàng",
+          rarity: "MYTHIC",
+          weight: 1,
+          color: "#fb7185",
+          accent: "#fde047",
+          supportText:
+            "+22% ATK, hút xu xa, hồi HP + khiên & nổ lửa diện rộng.",
+        },
+      ];
+
+      const BOSS_WEAPONS = {
+        COMMON: ["Kiếm Sắt Boss", "Đao Thép Hoang Dã"],
+        RARE: ["Trảm Phong Kiếm", "Thủy Triều Lưỡi Đao"],
+        EPIC: ["Huyết Nguyệt Ma Kiếm", "Lôi Đình Phá Giáp"],
+        MYTHIC: ["Thiên Đế Vô Song Kiếm", "Hồng Mông Thần Đao"],
+      };
+
+      const BOSS_ARMORS = {
+        COMMON: ["Giáp Da Cốt Boss", "Áo Giáp Sắt Vụn"],
+        RARE: ["Giáp Băng Sương", "Khiên Hộ Vệ Cổ Ngữ"],
+        EPIC: ["Giáp Hỏa Long", "Áo Giáp Hắc Diệu"],
+        MYTHIC: ["Thánh Giáp Chí Tôn", "Long Lân Thần Khải"],
+      };
+
+      const QUEST_TEMPLATES = [
+        {
+          type: "kill",
+          label: "Hạ gục {target} quái vật",
+          baseTarget: 5,
+          stepTarget: 3,
+          baseGold: 45,
+          stepGold: 20,
+          baseScore: 150,
+        },
+        {
+          type: "coin",
+          label: "Thu thập {target} xu vàng rơi từ quái",
+          baseTarget: 4,
+          stepTarget: 2,
+          baseGold: 40,
+          stepGold: 15,
+          baseScore: 120,
+        },
+        {
+          type: "wave",
+          label: "Tiến tới Wave {target}",
+          baseTarget: 2,
+          stepTarget: 1,
+          baseGold: 75,
+          stepGold: 35,
+          baseScore: 250,
+        },
+        {
+          type: "upgrade",
+          label: "Nâng cấp vũ khí thêm {target} lần",
+          baseTarget: 1,
+          stepTarget: 0,
+          baseGold: 60,
+          stepGold: 25,
+          baseScore: 200,
+        },
+      ];
+
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = "square", gainVal = 0.05) {
+        try {
+          const ctxAudio = getAudioCtx();
+          const osc = ctxAudio.createOscillator();
+          const gain = ctxAudio.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+          gain.gain.setValueAtTime(gainVal, ctxAudio.currentTime);
+          gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            ctxAudio.currentTime + duration,
+          );
+          osc.connect(gain);
+          gain.connect(ctxAudio.destination);
+          osc.start();
+          osc.stop(ctxAudio.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function playSlashSound(isHeavy, weaponLv) {
+        try {
+          const ctxAudio = getAudioCtx();
+          const now = ctxAudio.currentTime;
+          const dur = isHeavy ? 0.14 : 0.09;
+          const bufSize = Math.max(1, Math.floor(ctxAudio.sampleRate * dur));
+          const buf = ctxAudio.createBuffer(1, bufSize, ctxAudio.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+          }
+          const noise = ctxAudio.createBufferSource();
+          noise.buffer = buf;
+          const filter = ctxAudio.createBiquadFilter();
+          filter.type = "bandpass";
+          const baseFreq =
+            (isHeavy ? 1450 : 1150) + Math.min(800, weaponLv * 8);
+          filter.frequency.setValueAtTime(baseFreq, now);
+          filter.frequency.exponentialRampToValueAtTime(320, now + dur);
+          filter.Q.value = isHeavy ? 2.4 : 1.8;
+          const nGain = ctxAudio.createGain();
+          nGain.gain.setValueAtTime(isHeavy ? 0.14 : 0.09, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctxAudio.destination);
+          noise.start(now);
+
+          const osc = ctxAudio.createOscillator();
+          const oGain = ctxAudio.createGain();
+          osc.type = isHeavy ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(isHeavy ? 520 : 380, now);
+          osc.frequency.exponentialRampToValueAtTime(
+            isHeavy ? 150 : 120,
+            now + dur,
+          );
+          oGain.gain.setValueAtTime(isHeavy ? 0.075 : 0.05, now);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(oGain);
+          oGain.connect(ctxAudio.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        } catch (_) {}
+      }
+
+      function playKillSound(enemyType, streak) {
+        try {
+          const ctxAudio = getAudioCtx();
+          const now = ctxAudio.currentTime;
+          const pitchBoost = Math.min(420, streak * 16);
+          const sub = ctxAudio.createOscillator();
+          const subGain = ctxAudio.createGain();
+          sub.type = "sawtooth";
+          const startSub =
+            (enemyType === "boss"
+              ? 130
+              : enemyType === "tank"
+                ? 175
+                : enemyType === "demon"
+                  ? 210
+                  : 255) +
+            pitchBoost * 0.35;
+          sub.frequency.setValueAtTime(startSub, now);
+          sub.frequency.exponentialRampToValueAtTime(
+            52,
+            now + (enemyType === "boss" ? 0.32 : 0.18),
+          );
+          subGain.gain.setValueAtTime(enemyType === "boss" ? 0.12 : 0.09, now);
+          subGain.gain.exponentialRampToValueAtTime(
+            0.001,
+            now + (enemyType === "boss" ? 0.33 : 0.19),
+          );
+          sub.connect(subGain);
+          subGain.connect(ctxAudio.destination);
+          sub.start(now);
+          sub.stop(now + (enemyType === "boss" ? 0.33 : 0.19));
+
+          const chime = ctxAudio.createOscillator();
+          const chimeGain = ctxAudio.createGain();
+          chime.type = "square";
+          const chimeFreq = 520 + pitchBoost;
+          chime.frequency.setValueAtTime(chimeFreq, now + 0.03);
+          chime.frequency.exponentialRampToValueAtTime(
+            chimeFreq * 1.4,
+            now + 0.2,
+          );
+          chimeGain.gain.setValueAtTime(0.06, now + 0.03);
+          chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+          chime.connect(chimeGain);
+          chimeGain.connect(ctxAudio.destination);
+          chime.start(now + 0.03);
+          chime.stop(now + 0.21);
+        } catch (_) {}
+      }
+
+      const GROUND_Y = 372;
+      const GRAVITY = 1550;
+
+      const keys = {};
+      let isMouseDown = false;
+      let lastMouseX = null;
+      let menuOpen = false;
+      let invOpen = false;
+      let bossLootOpen = false;
+      let jackpotPromptOpen = false;
+      let jackpotPoolType = null; // "skin" | "pet"
+      let latestBossLoot = null;
+      let autoPlay = false;
+
+      const player = {
+        x: 160,
+        y: GROUND_Y - 56,
+        w: 36,
+        h: 56,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: true,
+        hp: 100,
+        maxHp: 100,
+        armorLv: 0,
+        shield: 0,
+        shieldTimer: 0,
+        mp: 0,
+        maxMp: 100,
+        weaponLv: 1,
+        equippedSkinId: "cyan_base",
+        ownedSkinIds: ["cyan_base"],
+        lastGachaText: "Chưa quay gacha skin.",
+        equippedPetId: "soul_wisp",
+        ownedPetIds: ["soul_wisp"],
+        lastPetGachaText: "Chưa quay gacha pet.",
+        inventory: [],
+        equippedWeaponItemId: null,
+        equippedArmorItemId: null,
+        invulnTimer: 0,
+        dashTimer: 0,
+        dashCooldown: 0,
+        skillXCooldown: 0,
+        skillQCooldown: 0,
+        skillXHitIds: [],
+        afterimageTimer: 0,
+        attackTimer: 0,
+        attackCooldown: 0,
+        comboStep: 0,
+        runCycle: 0,
+      };
+
+      const petState = {
+        x: 120,
+        y: GROUND_Y - 76,
+        bobPhase: 0,
+        healTimer: 5.5,
+        attackTimer: 3.6,
+        lowHpShieldCd: 0,
+      };
+
+      let enemies = [];
+      let enemyProjectiles = [];
+      let coins = [];
+      let healDrops = [];
+      let particles = [];
+      let slashEffects = [];
+      let afterimages = [];
+      let floatingTexts = [];
+      let wave = 1;
+      let waveToSpawn = 5;
+      let spawnTimer = 0.7;
+      let waveBannerTimer = 1.6;
+      let gold = 0;
+      let score = 0;
+      let koCount = 0;
+      let killstreak = 0;
+      let shakeTimer = 0;
+      let gameOver = false;
+      let questIndex = 0;
+      let quest = null;
+      let lootUidCounter = 1;
+
+      function isPaused() {
+        return menuOpen || invOpen || bossLootOpen || jackpotPromptOpen;
+      }
+
+      function isEnemyOnArena(e) {
+        return e.x >= 16 && e.x + e.w <= canvas.width - 16;
+      }
+
+      function isHighRarity(rarity) {
+        return rarity === "MYTHIC" || rarity === "LEGENDARY";
+      }
+
+      function closeJackpotPrompt() {
+        jackpotPromptOpen = false;
+        jackpotPoolType = null;
+        gachaJackpotModal.classList.remove("open");
+        syncHud();
+      }
+
+      function openJackpotPrompt(poolType, item) {
+        const st = RARITY_STYLES[item.rarity] || RARITY_STYLES.MYTHIC;
+        const cost = poolType === "skin" ? GACHA_COST : PET_GACHA_COST;
+        jackpotPoolType = poolType;
+        jackpotPromptOpen = true;
+        jackpotBadge.textContent = `TRÚNG ${item.rarity} · BẠN CÓ MUỐN QUAY TIẾP?`;
+        jackpotCard.style.borderColor = st.color;
+        jackpotRarity.style.color = st.color;
+        jackpotRarity.textContent = `[${item.rarity}] ${poolType === "skin" ? "SKIN VŨ KHÍ" : "PET HỖ TRỢ"}`;
+        jackpotName.textContent = item.name;
+        jackpotStats.innerHTML = `Gold hiện có: <b style="color:#fbbf24;">${gold}G</b> · Lượt tiếp theo: <b style="color:#e879f9;">${cost}G</b>`;
+        jackpotRollAgainBtn.textContent = `QUAY TIẾP (${cost}G)`;
+        jackpotRollAgainBtn.disabled = gameOver || gold < cost;
+        gachaJackpotModal.classList.add("open");
+        syncHud();
+      }
+
+      function continueJackpotRoll() {
+        if (!jackpotPromptOpen || !jackpotPoolType) return;
+        const type = jackpotPoolType;
+        const cost = type === "skin" ? GACHA_COST : PET_GACHA_COST;
+        if (gameOver || gold < cost) {
+          closeJackpotPrompt();
+          return;
+        }
+        closeJackpotPrompt();
+        if (type === "skin") {
+          rollGachaSkin();
+        } else {
+          rollGachaPet();
+        }
+      }
+
+      function closeBossLootModal() {
+        bossLootOpen = false;
+        bossLootModal.classList.remove("open");
+        syncHud();
+      }
+
+      function openBossLootModal(item, bossName) {
+        latestBossLoot = item;
+        const st = RARITY_STYLES[item.rarity];
+        bossLootSource.textContent = `HẠ GỤC ${bossName} · VẬT PHẨM RƠI`;
+        bossLootCard.style.borderColor = st.color;
+        bossLootRarity.style.color = st.color;
+        bossLootRarity.textContent = `[${item.rarity}] ${item.slot === "weapon" ? "VŨ KHÍ" : "GIÁP"} · WAVE ${item.waveDropped}`;
+        bossLootName.textContent = item.name;
+        bossLootStats.innerHTML =
+          item.slot === "weapon"
+            ? `<b style="color:#4ade80;">+${item.atkBonus} ATK</b><br />Đã thêm vào <b>Inventory [I]</b>.`
+            : `<b style="color:#38bdf8;">+${item.armorBonus} Giáp</b> · <b style="color:#4ade80;">+${item.hpBonus} Max HP</b><br />Đã thêm vào <b>Inventory [I]</b>.`;
+
+        menuOpen = false;
+        invOpen = false;
+        jackpotPromptOpen = false;
+        gameMenu.classList.remove("open");
+        invPanel.classList.remove("open");
+        gachaJackpotModal.classList.remove("open");
+        bossLootOpen = true;
+        bossLootModal.classList.add("open");
+        isMouseDown = false;
+        syncHud();
+      }
+
+      function getWaveTheme(w) {
+        return WAVE_THEMES[(Math.max(1, w) - 1) % WAVE_THEMES.length];
+      }
+
+      function getEquippedSkin() {
+        return (
+          GACHA_SKINS.find((s) => s.id === player.equippedSkinId) ||
+          GACHA_SKINS[0]
+        );
+      }
+
+      function getEquippedPet() {
+        return (
+          GACHA_PETS.find((p) => p.id === player.equippedPetId) || GACHA_PETS[0]
+        );
+      }
+
+      function getEquippedWeaponItem() {
+        return (
+          player.inventory.find(
+            (it) => it.id === player.equippedWeaponItemId,
+          ) || null
+        );
+      }
+
+      function getEquippedArmorItem() {
+        return (
+          player.inventory.find((it) => it.id === player.equippedArmorItemId) ||
+          null
+        );
+      }
+
+      function getPetAtkBonusRatio() {
+        const r = getEquippedPet().rarity;
+        return r === "MYTHIC" || r === "LEGENDARY" ? 0.22 : 0;
+      }
+
+      function getPetCoinBonusRatio() {
+        const pet = getEquippedPet();
+        if (pet.rarity === "MYTHIC" || pet.rarity === "LEGENDARY") return 0.3;
+        if (pet.rarity === "COMMON") return 0.2;
+        return 0;
+      }
+
+      function getCoinMagnetRadius() {
+        const pet = getEquippedPet();
+        if (
+          pet.rarity === "MYTHIC" ||
+          pet.rarity === "LEGENDARY" ||
+          pet.rarity === "COMMON"
+        )
+          return 225;
+        return 115;
+      }
+
+      function getLevelBaseAtk(lv) {
+        return Math.round(20 + (lv - 1) * 3.2 + Math.pow(lv - 1, 1.35) * 0.45);
+      }
+
+      function getEffectiveArmorLv() {
+        const eqArmor = getEquippedArmorItem();
+        return player.armorLv + (eqArmor ? eqArmor.armorBonus : 0);
+      }
+
+      function getArmorReductionRatio() {
+        return Math.min(0.82, getEffectiveArmorLv() * 0.02);
+      }
+
+      function getHpUpgradeCost() {
+        const steps = Math.max(0, Math.floor((player.maxHp - 100) / 25));
+        return 35 + steps * 14;
+      }
+
+      function getArmorUpgradeCost() {
+        return 40 + player.armorLv * 16;
+      }
+
+      function getStreakBonusRatio() {
+        return Math.min(MAX_STREAK_BONUS, killstreak * STREAK_BONUS_PER_KILL);
+      }
+
+      function getCurrentAtk() {
+        const base = getLevelBaseAtk(player.weaponLv);
+        const eqWeapon = getEquippedWeaponItem();
+        const itemAtk = eqWeapon ? eqWeapon.atkBonus : 0;
+        const skinMult = getEquippedSkin().mult;
+        const petMult = 1 + getPetAtkBonusRatio();
+        const streakMult = 1 + getStreakBonusRatio();
+        return Math.max(
+          1,
+          Math.round((base + itemAtk) * skinMult * petMult * streakMult),
+        );
+      }
+
+      function getUpgradeCostForLevel(lv) {
+        return Math.round(35 + (lv - 1) * 14 + Math.pow(lv - 1, 1.45) * 2.2);
+      }
+
+      function getBulkUpgradeCost(steps) {
+        const actualSteps = Math.min(steps, MAX_WEAPON_LV - player.weaponLv);
+        let total = 0;
+        for (let i = 0; i < actualSteps; i++) {
+          total += getUpgradeCostForLevel(player.weaponLv + i);
+        }
+        return { steps: actualSteps, cost: total };
+      }
+
+      function getReachBonus() {
+        return Math.min(48, Math.floor((player.weaponLv - 1) * 0.48));
+      }
+
+      function getBladeLength() {
+        return Math.min(46, 24 + Math.floor((player.weaponLv - 1) * 0.22));
+      }
+
+      function toggleAutoPlay(forceState) {
+        autoPlay = typeof forceState === "boolean" ? forceState : !autoPlay;
+        autoPlayBtn.classList.toggle("active", autoPlay);
+        autoPlayBtn.textContent = autoPlay ? "AUTO: ON [T]" : "AUTO: OFF [T]";
+      }
+
+      function setMenuOpen(state) {
+        if (gameOver) return;
+        menuOpen = typeof state === "boolean" ? state : !menuOpen;
+        if (menuOpen) {
+          invOpen = false;
+          bossLootOpen = false;
+          jackpotPromptOpen = false;
+          bossLootModal.classList.remove("open");
+          gachaJackpotModal.classList.remove("open");
+        }
+        isMouseDown = false;
+        gameMenu.classList.toggle("open", menuOpen);
+        invPanel.classList.toggle("open", invOpen);
+        syncHud();
+      }
+
+      function setInvOpen(state) {
+        if (gameOver) return;
+        invOpen = typeof state === "boolean" ? state : !invOpen;
+        if (invOpen) {
+          menuOpen = false;
+          bossLootOpen = false;
+          jackpotPromptOpen = false;
+          bossLootModal.classList.remove("open");
+          gachaJackpotModal.classList.remove("open");
+        }
+        isMouseDown = false;
+        invPanel.classList.toggle("open", invOpen);
+        gameMenu.classList.toggle("open", menuOpen);
+        syncHud();
+      }
+
+      function rollBossRarity() {
+        const totalW = TIER_ORDER.reduce(
+          (sum, t) => sum + RARITY_STYLES[t].weight,
+          0,
+        );
+        let r = Math.random() * totalW;
+        for (const tier of TIER_ORDER) {
+          r -= RARITY_STYLES[tier].weight;
+          if (r <= 0) return tier;
+        }
+        return "COMMON";
+      }
+
+      function generateBossLoot(currentWave) {
+        const slot = Math.random() < 0.52 ? "weapon" : "armor";
+        const rarity = rollBossRarity();
+        const waveBonus = Math.max(0, Math.floor(currentWave / 5) - 1);
+        const st = RARITY_STYLES[rarity];
+
+        if (slot === "weapon") {
+          const pool = BOSS_WEAPONS[rarity];
+          const name = pool[Math.floor(Math.random() * pool.length)];
+          return {
+            id: `loot_${lootUidCounter++}`,
+            slot: "weapon",
+            name,
+            rarity,
+            atkBonus: st.atkBonus + waveBonus * 8,
+            armorBonus: 0,
+            hpBonus: 0,
+            waveDropped: currentWave,
+          };
+        } else {
+          const pool = BOSS_ARMORS[rarity];
+          const name = pool[Math.floor(Math.random() * pool.length)];
+          return {
+            id: `loot_${lootUidCounter++}`,
+            slot: "armor",
+            name,
+            rarity,
+            atkBonus: 0,
+            armorBonus: st.armorBonus + waveBonus * 2,
+            hpBonus: st.hpBonus + waveBonus * 15,
+            waveDropped: currentWave,
+          };
+        }
+      }
+
+      function equipInventoryItem(itemId) {
+        const item = player.inventory.find((it) => it.id === itemId);
+        if (!item) return;
+        if (item.slot === "weapon") {
+          player.equippedWeaponItemId = item.id;
+        } else {
+          const prevArmor = getEquippedArmorItem();
+          if (prevArmor && prevArmor.hpBonus > 0) {
+            player.maxHp = Math.max(100, player.maxHp - prevArmor.hpBonus);
+          }
+          player.equippedArmorItemId = item.id;
+          if (item.hpBonus > 0) {
+            player.maxHp += item.hpBonus;
+            player.hp = Math.min(player.maxHp, player.hp + item.hpBonus);
+          }
+        }
+        playTone(620, 0.08, "triangle", 0.05);
+        syncHud();
+      }
+
+      function equipOwnedSkin(skinId) {
+        if (!player.ownedSkinIds.includes(skinId)) return;
+        player.equippedSkinId = skinId;
+        playTone(660, 0.08, "sine", 0.05);
+        syncHud();
+      }
+
+      function equipOwnedPet(petId) {
+        if (!player.ownedPetIds.includes(petId)) return;
+        player.equippedPetId = petId;
+        petState.healTimer = 3.0;
+        petState.attackTimer = 1.6;
+        playTone(720, 0.08, "triangle", 0.05);
+        syncHud();
+      }
+
+      function renderInventoryPanel() {
+        invCountPill.textContent = `ĐỒ RƠI: ${player.inventory.length}`;
+
+        if (player.inventory.length === 0) {
+          bossLootList.innerHTML = `<div class="card-sub" style="color:#94a3b8;">Chưa có trang bị rơi từ Boss. Hãy đánh Boss ở Wave 5, 10, 15...</div>`;
+        } else {
+          bossLootList.innerHTML = player.inventory
+            .slice()
+            .reverse()
+            .map((it) => {
+              const st = RARITY_STYLES[it.rarity];
+              const isEq =
+                (it.slot === "weapon" &&
+                  player.equippedWeaponItemId === it.id) ||
+                (it.slot === "armor" && player.equippedArmorItemId === it.id);
+              const statText =
+                it.slot === "weapon"
+                  ? `Vũ khí · +${it.atkBonus} ATK (W${it.waveDropped})`
+                  : `Giáp · +${it.armorBonus} Giáp, +${it.hpBonus} Max HP (W${it.waveDropped})`;
+              return `
+            <div class="inv-item">
+              <div class="inv-item-info">
+                <div style="font-weight:bold; color:${st.color};">[${it.rarity}] ${it.name}</div>
+                <div style="color:#cbd5e1;">${statText}</div>
+              </div>
+              <button class="inv-equip-btn ${isEq ? "active" : ""}" data-equip-loot="${it.id}" type="button">
+                ${isEq ? "ĐANG DÙNG" : "TRANG BỊ"}
+              </button>
+            </div>
+          `;
+            })
+            .join("");
+        }
+
+        const skinRows = player.ownedSkinIds
+          .map((sid) => {
+            const s = GACHA_SKINS.find((x) => x.id === sid);
+            if (!s) return "";
+            const st = RARITY_STYLES[s.rarity] || RARITY_STYLES.COMMON;
+            const isEq = player.equippedSkinId === s.id;
+            return `
+          <div class="inv-item">
+            <div class="inv-item-info">
+              <div style="font-weight:bold; color:${st.color};">SKIN [${s.rarity}] ${s.name}</div>
+              <div style="color:#cbd5e1;">Hệ số sát thương x${s.mult.toFixed(2)}</div>
+            </div>
+            <button class="inv-equip-btn ${isEq ? "active" : ""}" data-equip-skin="${s.id}" type="button">
+              ${isEq ? "ĐANG DÙNG" : "CHỌN"}
+            </button>
+          </div>
+        `;
+          })
+          .join("");
+
+        const petRows = player.ownedPetIds
+          .map((pid) => {
+            const p = GACHA_PETS.find((x) => x.id === pid);
+            if (!p) return "";
+            const st = RARITY_STYLES[p.rarity] || RARITY_STYLES.COMMON;
+            const isEq = player.equippedPetId === p.id;
+            return `
+          <div class="inv-item">
+            <div class="inv-item-info">
+              <div style="font-weight:bold; color:${st.color};">PET [${p.rarity}] ${p.name}</div>
+              <div style="color:#a7f3d0;">${p.supportText}</div>
+            </div>
+            <button class="inv-equip-btn ${isEq ? "active" : ""}" data-equip-pet="${p.id}" type="button">
+              ${isEq ? "ĐANG DÙNG" : "CHỌN"}
+            </button>
+          </div>
+        `;
+          })
+          .join("");
+
+        cosmeticList.innerHTML = skinRows + petRows;
+      }
+
+      bossLootList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-equip-loot]");
+        if (btn) equipInventoryItem(btn.getAttribute("data-equip-loot"));
+      });
+
+      cosmeticList.addEventListener("click", (e) => {
+        const sBtn = e.target.closest("[data-equip-skin]");
+        if (sBtn) {
+          equipOwnedSkin(sBtn.getAttribute("data-equip-skin"));
+          return;
+        }
+        const pBtn = e.target.closest("[data-equip-pet]");
+        if (pBtn) equipOwnedPet(pBtn.getAttribute("data-equip-pet"));
+      });
+
+      function upgradeWeaponSteps(steps) {
+        if (gameOver || player.weaponLv >= MAX_WEAPON_LV) return;
+        const bulk = getBulkUpgradeCost(steps);
+        if (bulk.steps <= 0 || gold < bulk.cost) return;
+        gold -= bulk.cost;
+        player.weaponLv += bulk.steps;
+        const skin = getEquippedSkin();
+        playTone(540, 0.09, "triangle", 0.06);
+        setTimeout(() => playTone(820, 0.14, "square", 0.05), 70);
+        spawnBurst(
+          player.x + player.w / 2,
+          player.y + player.h / 2,
+          skin.primary,
+          16,
+        );
+        floatingTexts.push({
+          x: player.x + player.w / 2,
+          y: player.y - 16,
+          text: `VŨ KHÍ LV.${player.weaponLv}!`,
+          color: skin.primary,
+          life: 1.15,
+        });
+        advanceQuestProgress("upgrade", bulk.steps);
+        syncHud();
+      }
+
+      function upgradeMaxHp() {
+        const cost = getHpUpgradeCost();
+        if (gameOver || gold < cost) return;
+        gold -= cost;
+        player.maxHp += 25;
+        player.hp = Math.min(player.maxHp, player.hp + 35);
+        playTone(500, 0.1, "triangle", 0.06);
+        setTimeout(() => playTone(760, 0.14, "sine", 0.05), 70);
+        floatingTexts.push({
+          x: player.x + player.w / 2,
+          y: player.y - 18,
+          text: `MAX HP ${player.maxHp}!`,
+          color: "#4ade80",
+          life: 1.15,
+        });
+        syncHud();
+      }
+
+      function upgradeArmor() {
+        const cost = getArmorUpgradeCost();
+        if (gameOver || player.armorLv >= MAX_ARMOR_LV || gold < cost) return;
+        gold -= cost;
+        player.armorLv += 1;
+        playTone(420, 0.1, "square", 0.05);
+        setTimeout(() => playTone(640, 0.14, "triangle", 0.05), 70);
+        floatingTexts.push({
+          x: player.x + player.w / 2,
+          y: player.y - 18,
+          text: `GIÁP LV.${player.armorLv} (-${Math.round(getArmorReductionRatio() * 100)}%)`,
+          color: "#38bdf8",
+          life: 1.15,
+        });
+        syncHud();
+      }
+
+      function rollGachaSkin() {
+        if (gameOver || gold < GACHA_COST) return;
+        gold -= GACHA_COST;
+
+        const totalWeight = GACHA_SKINS.reduce((s, w) => s + w.weight, 0);
+        let r = Math.random() * totalWeight;
+        let picked = GACHA_SKINS[0];
+        for (const w of GACHA_SKINS) {
+          r -= w.weight;
+          if (r <= 0) {
+            picked = w;
+            break;
+          }
+        }
+
+        const dup = player.ownedSkinIds.includes(picked.id);
+        if (!dup) {
+          player.ownedSkinIds.push(picked.id);
+        } else {
+          gold += GACHA_REFUND;
+        }
+        player.equippedSkinId = picked.id;
+        player.lastGachaText = dup
+          ? `Trùng [${picked.name}] → Hoàn +${GACHA_REFUND}G`
+          : `Trúng [${picked.rarity}] ${picked.name}!`;
+
+        playTone(460, 0.08, "triangle", 0.06);
+        setTimeout(() => playTone(690, 0.09, "square", 0.05), 75);
+        setTimeout(() => playTone(980, 0.16, "sine", 0.06), 150);
+
+        spawnBurst(
+          player.x + player.w / 2,
+          player.y + player.h / 2,
+          picked.primary,
+          22,
+        );
+        floatingTexts.push({
+          x: player.x + player.w / 2,
+          y: player.y - 20,
+          text: `${picked.rarity}: ${picked.name}!`,
+          color: (RARITY_STYLES[picked.rarity] || RARITY_STYLES.COMMON).color,
+          life: 1.4,
+        });
+        syncHud();
+
+        if (isHighRarity(picked.rarity)) {
+          openJackpotPrompt("skin", picked);
+        }
+      }
+
+      function rollGachaPet() {
+        if (gameOver || gold < PET_GACHA_COST) return;
+        gold -= PET_GACHA_COST;
+
+        const totalWeight = GACHA_PETS.reduce((s, p) => s + p.weight, 0);
+        let r = Math.random() * totalWeight;
+        let picked = GACHA_PETS[0];
+        for (const p of GACHA_PETS) {
+          r -= p.weight;
+          if (r <= 0) {
+            picked = p;
+            break;
+          }
+        }
+
+        const dup = player.ownedPetIds.includes(picked.id);
+        if (!dup) {
+          player.ownedPetIds.push(picked.id);
+        } else {
+          gold += PET_GACHA_REFUND;
+        }
+        player.equippedPetId = picked.id;
+        petState.healTimer = 3.0;
+        petState.attackTimer = 1.6;
+        player.lastPetGachaText = dup
+          ? `Trùng [${picked.name}] → Hoàn +${PET_GACHA_REFUND}G`
+          : `Nhận Pet [${picked.rarity}] ${picked.name}!`;
+
+        playTone(520, 0.08, "sine", 0.06);
+        setTimeout(() => playTone(780, 0.1, "triangle", 0.06), 75);
+        setTimeout(() => playTone(1040, 0.16, "sine", 0.06), 150);
+
+        spawnBurst(petState.x + 10, petState.y + 10, picked.color, 20);
+        floatingTexts.push({
+          x: petState.x + 10,
+          y: petState.y - 16,
+          text: `PET ${picked.rarity}: ${picked.name}!`,
+          color: (RARITY_STYLES[picked.rarity] || RARITY_STYLES.COMMON).color,
+          life: 1.4,
+        });
+        syncHud();
+
+        if (isHighRarity(picked.rarity)) {
+          openJackpotPrompt("pet", picked);
+        }
+      }
+
+      function buildMenuStaticUI() {
+        const totalSkinWeight = GACHA_SKINS.reduce((s, w) => s + w.weight, 0);
+        skinRateBox.innerHTML = TIER_ORDER.map((tier) => {
+          const tierWeight = GACHA_SKINS.filter(
+            (s) => s.rarity === tier,
+          ).reduce((sum, s) => sum + s.weight, 0);
+          const pct = ((tierWeight / totalSkinWeight) * 100).toFixed(1);
+          const st = RARITY_STYLES[tier];
+          return `<div class="rate-row" style="color:${st.color};"><span>${st.label}</span><span>${pct}%</span></div>`;
+        }).join("");
+
+        const totalPetWeight = GACHA_PETS.reduce((s, p) => s + p.weight, 0);
+        petRateBox.innerHTML = TIER_ORDER.map((tier) => {
+          const tierWeight = GACHA_PETS.filter((p) => p.rarity === tier).reduce(
+            (sum, p) => sum + p.weight,
+            0,
+          );
+          const pct = ((tierWeight / totalPetWeight) * 100).toFixed(1);
+          const st = RARITY_STYLES[tier];
+          return `<div class="rate-row" style="color:${st.color};"><span>${st.label}</span><span>${pct}%</span></div>`;
+        }).join("");
+      }
+
+      menuOpenBtn.addEventListener("click", () => setMenuOpen());
+      invOpenBtn.addEventListener("click", () => setInvOpen());
+      autoPlayBtn.addEventListener("click", () => toggleAutoPlay());
+      closeMenuBtn.addEventListener("click", () => setMenuOpen(false));
+      closeInvBtn.addEventListener("click", () => setInvOpen(false));
+      bossOpenInvBtn.addEventListener("click", () => setInvOpen(true));
+      bossContinueBtn.addEventListener("click", closeBossLootModal);
+      jackpotRollAgainBtn.addEventListener("click", continueJackpotRoll);
+      jackpotStopBtn.addEventListener("click", closeJackpotPrompt);
+      upgOneBtn.addEventListener("click", () => upgradeWeaponSteps(1));
+      upgFiveBtn.addEventListener("click", () => upgradeWeaponSteps(5));
+      upgHpBtn.addEventListener("click", upgradeMaxHp);
+      upgArmorBtn.addEventListener("click", upgradeArmor);
+      gachaRollBtn.addEventListener("click", rollGachaSkin);
+      petRollBtn.addEventListener("click", rollGachaPet);
+
+      function createQuest(idx, currentWave) {
+        const tpl = QUEST_TEMPLATES[idx % QUEST_TEMPLATES.length];
+        const roundNum = Math.floor(idx / QUEST_TEMPLATES.length);
+        let target;
+        if (tpl.type === "wave") {
+          target = Math.max(
+            currentWave + 1,
+            tpl.baseTarget + roundNum * tpl.stepTarget,
+          );
+        } else if (tpl.type === "upgrade") {
+          target = 1;
+        } else {
+          target = tpl.baseTarget + roundNum * tpl.stepTarget;
+        }
+        const progress = tpl.type === "wave" ? currentWave : 0;
+        const goldReward =
+          tpl.baseGold + roundNum * tpl.stepGold + (currentWave - 1) * 10;
+        const scoreReward = tpl.baseScore + (currentWave - 1) * 50;
+        return {
+          type: tpl.type,
+          label: tpl.label.replace("{target}", target),
+          target,
+          progress,
+          goldReward,
+          scoreReward,
+        };
+      }
+
+      function advanceQuestProgress(type, amount = 1, setExact = false) {
+        if (!quest || quest.type !== type || gameOver) return;
+        if (setExact) {
+          quest.progress = Math.max(quest.progress, amount);
+        } else {
+          quest.progress += amount;
+        }
+        if (quest.progress >= quest.target) {
+          gold += quest.goldReward;
+          score += quest.scoreReward;
+          playTone(587, 0.1, "triangle", 0.06);
+          setTimeout(() => playTone(880, 0.16, "square", 0.05), 80);
+          floatingTexts.push({
+            x: player.x + player.w / 2,
+            y: player.y - 24,
+            text: `HOÀN THÀNH NHIỆM VỤ! +${quest.goldReward}G`,
+            color: "#4ade80",
+            life: 1.45,
+          });
+          questIndex++;
+          quest = createQuest(questIndex, wave);
+        }
+        syncHud();
+      }
+
+      function updateFacingFromMouse(clientX) {
+        if (clientX == null) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const mouseX = (clientX - rect.left) * (canvas.width / rect.width);
+        lastMouseX = mouseX;
+        const playerCenterX = player.x + player.w / 2;
+        if (player.attackTimer <= 0 && player.dashTimer <= 0) {
+          player.facing = mouseX >= playerCenterX ? 1 : -1;
+        }
+      }
+
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 0) {
+          lastMouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+        }
+      });
+
+      canvas.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || isPaused()) return;
+        if (gameOver) {
+          resetGame();
+          return;
+        }
+        isMouseDown = true;
+        updateFacingFromMouse(e.clientX);
+        if (player.attackCooldown <= 0) {
+          performSlash();
+        }
+      });
+
+      window.addEventListener("mouseup", (e) => {
+        if (e.button === 0) isMouseDown = false;
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "Space"].includes(code))
+          e.preventDefault();
+        if (!keys[code]) handleJustPressed(code);
+        keys[code] = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      function startWaveSpawns(w) {
+        if (w % 5 === 0) {
+          spawnBoss(w);
+          waveToSpawn = 3 + Math.min(4, Math.floor(w / 5));
+          spawnTimer = 1.6;
+        } else {
+          waveToSpawn = 5 + w * 2;
+          spawnTimer = 0.7;
+        }
+      }
+
+      function resetGame() {
+        player.x = 160;
+        player.y = GROUND_Y - player.h;
+        player.vx = 0;
+        player.vy = 0;
+        player.facing = 1;
+        player.onGround = true;
+        player.maxHp = 100;
+        player.hp = 100;
+        player.armorLv = 0;
+        player.shield = 0;
+        player.shieldTimer = 0;
+        player.mp = 0;
+        player.weaponLv = 1;
+        player.equippedSkinId = "cyan_base";
+        player.ownedSkinIds = ["cyan_base"];
+        player.lastGachaText = "Chưa quay gacha skin.";
+        player.equippedPetId = "soul_wisp";
+        player.ownedPetIds = ["soul_wisp"];
+        player.lastPetGachaText = "Chưa quay gacha pet.";
+        player.inventory = [];
+        player.equippedWeaponItemId = null;
+        player.equippedArmorItemId = null;
+        petState.x = 120;
+        petState.y = GROUND_Y - 76;
+        petState.bobPhase = 0;
+        petState.healTimer = 5.5;
+        petState.attackTimer = 3.6;
+        petState.lowHpShieldCd = 0;
+        player.invulnTimer = 0;
+        player.dashTimer = 0;
+        player.dashCooldown = 0;
+        player.skillXCooldown = 0;
+        player.skillQCooldown = 0;
+        player.skillXHitIds = [];
+        player.afterimageTimer = 0;
+        player.attackTimer = 0;
+        player.attackCooldown = 0;
+        enemies = [];
+        enemyProjectiles = [];
+        coins = [];
+        healDrops = [];
+        particles = [];
+        slashEffects = [];
+        afterimages = [];
+        floatingTexts = [];
+        wave = 1;
+        startWaveSpawns(1);
+        waveBannerTimer = 1.6;
+        gold = 0;
+        score = 0;
+        koCount = 0;
+        killstreak = 0;
+        shakeTimer = 0;
+        gameOver = false;
+        menuOpen = false;
+        invOpen = false;
+        bossLootOpen = false;
+        jackpotPromptOpen = false;
+        jackpotPoolType = null;
+        latestBossLoot = null;
+        gameMenu.classList.remove("open");
+        invPanel.classList.remove("open");
+        bossLootModal.classList.remove("open");
+        gachaJackpotModal.classList.remove("open");
+        questIndex = 0;
+        quest = createQuest(0, 1);
+        syncHud();
+      }
+
+      function performSkillX() {
+        player.skillXCooldown = 1.4;
+        player.dashTimer = 0.18;
+        player.invulnTimer = Math.max(player.invulnTimer, 0.28);
+        player.vx = player.facing * 720;
+        player.skillXHitIds = [];
+        playSlashSound(true, player.weaponLv);
+        spawnBurst(
+          player.x + player.w / 2,
+          player.y + player.h / 2,
+          getEquippedSkin().primary,
+          12,
+        );
+      }
+
+      function performSkillQ() {
+        player.skillQCooldown = 6.5;
+        const healAmt = Math.round(player.maxHp * 0.25) + 15;
+        const shieldAmt = 35 + getEffectiveArmorLv() * 5;
+        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+        player.shield = shieldAmt;
+        player.shieldTimer = 4.5;
+        shakeTimer = 0.14;
+
+        playTone(440, 0.11, "sine", 0.06);
+        setTimeout(() => playTone(660, 0.15, "triangle", 0.06), 80);
+
+        const cx = player.x + player.w / 2;
+        const cy = player.y + player.h / 2;
+        spawnBurst(cx, cy, "#38bdf8", 18);
+        spawnBurst(cx, cy, "#4ade80", 14);
+        floatingTexts.push({
+          x: cx,
+          y: player.y - 22,
+          text: `+${healAmt} HP & +${shieldAmt} KHIÊN`,
+          color: "#38bdf8",
+          life: 1.25,
+        });
+
+        const shockDmg = Math.round(getCurrentAtk() * 1.45);
+        for (const e of enemies) {
+          if (!isEnemyOnArena(e)) continue;
+          const ex = e.x + e.w / 2;
+          const ey = e.y + e.h / 2;
+          if (Math.hypot(ex - cx, ey - cy) <= 155) {
+            const knockDir = ex >= cx ? 1 : -1;
+            damageEnemy(e, shockDmg, knockDir * 360);
+          }
+        }
+        syncHud();
+      }
+
+      function handleJustPressed(code) {
+        if (
+          gameOver &&
+          (code === "KeyR" || code === "Enter" || code === "Space")
+        ) {
+          resetGame();
+          return;
+        }
+        if (gameOver) return;
+
+        if (jackpotPromptOpen) {
+          if (code === "Enter" || code === "Space") {
+            continueJackpotRoll();
+          } else if (code === "Escape") {
+            closeJackpotPrompt();
+          }
+          return;
+        }
+
+        if (bossLootOpen) {
+          if (code === "Space" || code === "Enter" || code === "Escape") {
+            closeBossLootModal();
+          } else if (code === "KeyI") {
+            setInvOpen(true);
+          }
+          return;
+        }
+
+        if (code === "KeyT") {
+          toggleAutoPlay();
+          return;
+        }
+
+        if (code === "KeyM") {
+          setMenuOpen();
+          return;
+        }
+        if (code === "KeyI") {
+          setInvOpen();
+          return;
+        }
+        if (code === "Escape" && isPaused()) {
+          menuOpen = false;
+          invOpen = false;
+          bossLootOpen = false;
+          jackpotPromptOpen = false;
+          jackpotPoolType = null;
+          gameMenu.classList.remove("open");
+          invPanel.classList.remove("open");
+          bossLootModal.classList.remove("open");
+          gachaJackpotModal.classList.remove("open");
+          syncHud();
+          return;
+        }
+        if (isPaused()) return;
+
+        if (
+          (code === "KeyW" || code === "ArrowUp" || code === "Space") &&
+          player.onGround
+        ) {
+          player.vy = -620;
+          player.onGround = false;
+          playTone(320, 0.11, "square", 0.04);
+        }
+
+        if (code === "KeyJ" || code === "KeyZ") {
+          if (player.attackCooldown <= 0) performSlash();
+        }
+
+        if (code === "KeyX") {
+          if (player.skillXCooldown <= 0) performSkillX();
+        }
+
+        if (code === "KeyQ") {
+          if (player.skillQCooldown <= 0) performSkillQ();
+        }
+
+        if (
+          code === "KeyK" &&
+          player.dashCooldown <= 0 &&
+          player.dashTimer <= 0
+        ) {
+          player.dashTimer = 0.16;
+          player.dashCooldown = 0.65;
+          player.invulnTimer = Math.max(player.invulnTimer, 0.24);
+          player.vx = player.facing * 640;
+          playTone(540, 0.09, "triangle", 0.05);
+          spawnBurst(
+            player.x + player.w / 2,
+            player.y + player.h / 2,
+            getEquippedSkin().primary,
+            9,
+          );
+        }
+
+        if ((code === "KeyL" || code === "KeyC") && player.mp >= player.maxMp) {
+          performUltimate();
+        }
+      }
+
+      function performSlash() {
+        const skin = getEquippedSkin();
+        const baseAtk = getCurrentAtk();
+        const reachBonus = getReachBonus();
+        player.comboStep = (player.comboStep % 3) + 1;
+        player.attackTimer = 0.16;
+        player.attackCooldown = player.comboStep === 3 ? 0.32 : 0.21;
+
+        const isHeavy = player.comboStep === 3;
+        const dmg = Math.round(baseAtk * (isHeavy ? 1.65 : 1));
+        const reach = (isHeavy ? 88 : 70) + reachBonus;
+        const hitX =
+          player.facing === 1 ? player.x + player.w : player.x - reach;
+        const hitY = player.y - 8;
+        const hitH = player.h + 14;
+
+        slashEffects.push({
+          x: player.facing === 1 ? player.x + player.w - 6 : player.x + 6,
+          y: player.y + player.h * 0.45,
+          dir: player.facing,
+          life: 0.15,
+          maxLife: 0.15,
+          big: isHeavy,
+          primary: skin.primary,
+          secondary: skin.secondary,
+          reachBonus,
+        });
+
+        playSlashSound(isHeavy, player.weaponLv);
+
+        for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+          const proj = enemyProjectiles[i];
+          if (
+            rectsOverlap(
+              hitX,
+              hitY,
+              reach,
+              hitH,
+              proj.x,
+              proj.y,
+              proj.w,
+              proj.h,
+            )
+          ) {
+            spawnBurst(proj.x + proj.w / 2, proj.y + proj.h / 2, "#f472b6", 7);
+            playTone(760, 0.06, "triangle", 0.04);
+            enemyProjectiles.splice(i, 1);
+          }
+        }
+
+        for (const e of enemies) {
+          if (rectsOverlap(hitX, hitY, reach, hitH, e.x, e.y, e.w, e.h)) {
+            damageEnemy(e, dmg, player.facing * (isHeavy ? 350 : 200));
+            player.mp = Math.min(player.maxMp, player.mp + 16);
+          }
+        }
+        syncHud();
+      }
+
+      function performUltimate() {
+        const skin = getEquippedSkin();
+        const baseAtk = getCurrentAtk();
+        player.mp = 0;
+        player.invulnTimer = Math.max(player.invulnTimer, 0.45);
+        shakeTimer = 0.26;
+        playSlashSound(true, player.weaponLv);
+        playTone(160, 0.28, "sawtooth", 0.07);
+        playTone(880, 0.22, "square", 0.04);
+
+        const cx = player.x + player.w / 2;
+        const cy = player.y + player.h / 2;
+        const ultDmg = Math.round(baseAtk * 3.1 + 35);
+
+        slashEffects.push({
+          x: cx,
+          y: cy,
+          dir: player.facing,
+          life: 0.28,
+          maxLife: 0.28,
+          ultimate: true,
+          primary: skin.primary,
+          secondary: skin.secondary,
+        });
+        spawnBurst(cx, cy, "#ffd166", 26);
+        spawnBurst(cx, cy, skin.primary, 24);
+        enemyProjectiles = [];
+
+        for (const e of enemies) {
+          if (!isEnemyOnArena(e)) continue;
+          const dist = Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy);
+          if (dist <= 260) {
+            const knockDir = e.x + e.w / 2 >= cx ? 1 : -1;
+            damageEnemy(e, ultDmg, knockDir * 440);
+          }
+        }
+        syncHud();
+      }
+
+      function updateAutoPlay() {
+        if (!autoPlay || gameOver || isPaused() || player.dashTimer > 0) return;
+
+        const px = player.x + player.w / 2;
+        const py = player.y + player.h / 2;
+        const reach = 74 + getReachBonus();
+        const activeEnemies = enemies.filter(isEnemyOnArena);
+
+        if (player.mp >= player.maxMp && activeEnemies.length >= 1) {
+          performUltimate();
+          return;
+        }
+
+        const nearbyCount = activeEnemies.filter(
+          (e) => Math.hypot(e.x + e.w / 2 - px, e.y + e.h / 2 - py) <= 150,
+        ).length;
+        if (
+          player.skillQCooldown <= 0 &&
+          (player.hp / player.maxHp < 0.55 || nearbyCount >= 3)
+        ) {
+          performSkillQ();
+        }
+
+        const incoming = enemyProjectiles.find((pr) => {
+          const dist = Math.abs(pr.x - px);
+          const movingToward =
+            (pr.vx > 0 && pr.x < px) || (pr.vx < 0 && pr.x > px);
+          return movingToward && dist < 95 && Math.abs(pr.y - py) < 42;
+        });
+
+        let target = null;
+        let bestDist = Infinity;
+        for (const e of activeEnemies) {
+          const dist = Math.hypot(e.x + e.w / 2 - px, e.y + e.h / 2 - py);
+          if (dist < bestDist) {
+            bestDist = dist;
+            target = e;
+          }
+        }
+
+        if (incoming) {
+          if (player.onGround && Math.random() < 0.35) {
+            player.vy = -620;
+            player.onGround = false;
+          }
+          const awayDir = incoming.x < px ? 1 : -1;
+          player.facing = awayDir;
+          player.vx += (awayDir * 290 - player.vx) * 0.35;
+        } else if (target) {
+          const tx = target.x + target.w / 2;
+          const dx = tx - px;
+          const dir = dx >= 0 ? 1 : -1;
+          if (player.attackTimer <= 0) player.facing = dir;
+          if (Math.abs(dx) > reach * 0.78) {
+            player.vx += (dir * 290 - player.vx) * 0.25;
+            if (
+              player.skillXCooldown <= 0 &&
+              Math.abs(dx) > 135 &&
+              Math.abs(dx) < 260
+            ) {
+              performSkillX();
+            }
+          } else {
+            player.vx += -player.vx * 0.25;
+          }
+          if (
+            Math.abs(dx) <= reach + target.w * 0.45 &&
+            player.attackCooldown <= 0
+          ) {
+            performSlash();
+          }
+        } else {
+          const pickup = healDrops[0] || coins[0];
+          if (pickup && pickup.x >= 24 && pickup.x <= canvas.width - 40) {
+            const dir = pickup.x + pickup.w / 2 >= px ? 1 : -1;
+            player.facing = dir;
+            player.vx += (dir * 240 - player.vx) * 0.2;
+          } else {
+            const waitX = 220;
+            const dxWait = waitX - px;
+            if (Math.abs(dxWait) > 16) {
+              player.facing = dxWait >= 0 ? 1 : -1;
+              player.vx += ((dxWait >= 0 ? 1 : -1) * 180 - player.vx) * 0.2;
+            } else {
+              player.vx += -player.vx * 0.25;
+              if (enemies.length > 0 && player.attackTimer <= 0) {
+                const approaching = enemies[0];
+                player.facing =
+                  approaching.x + approaching.w / 2 >= px ? 1 : -1;
+              }
+            }
+          }
+        }
+      }
+
+      function updatePet(dt) {
+        const pet = getEquippedPet();
+        petState.bobPhase += dt * 5.5;
+        petState.lowHpShieldCd = Math.max(0, petState.lowHpShieldCd - dt);
+
+        const targetX = player.x - player.facing * 36;
+        const targetY = player.y - 16 + Math.sin(petState.bobPhase) * 6;
+        petState.x += (targetX - petState.x) * Math.min(1, dt * 7.5);
+        petState.y += (targetY - petState.y) * Math.min(1, dt * 7.5);
+
+        if (gameOver) return;
+
+        if (pet.rarity === "RARE" || isHighRarity(pet.rarity)) {
+          petState.healTimer -= dt;
+          if (petState.healTimer <= 0) {
+            petState.healTimer = isHighRarity(pet.rarity) ? 4.8 : 5.5;
+            const amt = isHighRarity(pet.rarity) ? 14 : 10;
+            if (player.hp < player.maxHp) {
+              player.hp = Math.min(player.maxHp, player.hp + amt);
+              floatingTexts.push({
+                x: petState.x + 10,
+                y: petState.y - 8,
+                text: `${pet.name}: +${amt} HP`,
+                color: "#4ade80",
+                life: 0.9,
+              });
+              syncHud();
+            }
+          }
+
+          if (
+            petState.lowHpShieldCd <= 0 &&
+            player.hp / player.maxHp < 0.45 &&
+            player.shield < 20
+          ) {
+            petState.lowHpShieldCd = 12;
+            const sh = isHighRarity(pet.rarity) ? 32 : 22;
+            player.shield = Math.max(player.shield, sh);
+            player.shieldTimer = 4.0;
+            spawnBurst(
+              player.x + player.w / 2,
+              player.y + player.h / 2,
+              pet.color,
+              12,
+            );
+            floatingTexts.push({
+              x: player.x + player.w / 2,
+              y: player.y - 24,
+              text: `${pet.name} KHIÊN +${sh}`,
+              color: "#38bdf8",
+              life: 1.0,
+            });
+            syncHud();
+          }
+        }
+
+        if (pet.rarity === "EPIC" || isHighRarity(pet.rarity)) {
+          petState.attackTimer -= dt;
+          if (petState.attackTimer <= 0) {
+            petState.attackTimer = isHighRarity(pet.rarity) ? 3.2 : 3.8;
+            const radius = isHighRarity(pet.rarity) ? 185 : 145;
+            const petDmg = Math.round(
+              getCurrentAtk() * (isHighRarity(pet.rarity) ? 1.35 : 0.95),
+            );
+            let hitAny = false;
+            for (const e of enemies) {
+              if (!isEnemyOnArena(e)) continue;
+              const ex = e.x + e.w / 2;
+              const ey = e.y + e.h / 2;
+              if (
+                Math.hypot(ex - (petState.x + 10), ey - (petState.y + 10)) <=
+                radius
+              ) {
+                hitAny = true;
+                const knock = ex >= petState.x + 10 ? 1 : -1;
+                damageEnemy(e, petDmg, knock * 260);
+              }
+            }
+            if (hitAny || enemies.some(isEnemyOnArena)) {
+              spawnBurst(petState.x + 10, petState.y + 10, pet.color, 10);
+              playTone(
+                isHighRarity(pet.rarity) ? 740 : 620,
+                0.08,
+                "triangle",
+                0.04,
+              );
+              floatingTexts.push({
+                x: petState.x + 10,
+                y: petState.y - 12,
+                text: isHighRarity(pet.rarity) ? "PHƯỢNG HỎA!" : "LÔI KÍCH!",
+                color: pet.color,
+                life: 0.75,
+              });
+            }
+          }
+        }
+      }
+
+      function spawnBoss(w) {
+        const bossTier = Math.floor(w / 5);
+        const bossHp = Math.round(320 * Math.pow(1.45, bossTier - 1));
+        const bossNames = [
+          "MA VƯƠNG HẮC HỎA",
+          "THẦN THÚ LÔI PHONG",
+          "BẠO CHÚA HƯ KHÔNG",
+          "ĐẾ QUÂN THIÊN KHẢI",
+        ];
+        const bossName = bossNames[(bossTier - 1) % bossNames.length];
+
+        enemies.push({
+          type: "boss",
+          bossName,
+          x: canvas.width - 110,
+          y: GROUND_Y - 76,
+          w: 68,
+          h: 76,
+          vx: 0,
+          hp: bossHp,
+          maxHp: bossHp,
+          speed: 68 + Math.min(45, bossTier * 6),
+          dmg: 24 + bossTier * 4,
+          hitFlash: 0,
+          attackCooldown: 1.5,
+          chargeWindup: 0,
+          chargeTimer: 0,
+          chargeDir: -1,
+          animPhase: 0,
+        });
+      }
+
+      function spawnEnemy() {
+        const fromRight = Math.random() > 0.35;
+        const roll = Math.random();
+        const hpScale =
+          1 + (wave - 1) * 0.26 + Math.pow(Math.max(0, wave - 1), 1.2) * 0.08;
+
+        let type = "slime";
+        if (wave >= 3 && roll < 0.16) type = "tank";
+        else if (wave >= 2 && roll < 0.34) type = "charger";
+        else if (wave >= 2 && roll < 0.54) type = "ranger";
+        else if (wave >= 2 && roll < 0.75) type = "demon";
+
+        const specs = {
+          slime: {
+            w: 38,
+            h: 34,
+            hp: 34,
+            speed: 75 + wave * 5,
+            dmg: 10,
+            cd: 0.6,
+          },
+          ranger: {
+            w: 36,
+            h: 44,
+            hp: 40,
+            speed: 82 + wave * 4,
+            dmg: 13,
+            cd: 1.2,
+          },
+          charger: {
+            w: 42,
+            h: 36,
+            hp: 44,
+            speed: 95 + wave * 5,
+            dmg: 18,
+            cd: 1.4,
+          },
+          demon: {
+            w: 40,
+            h: 52,
+            hp: 58,
+            speed: 105 + wave * 6,
+            dmg: 16,
+            cd: 0.6,
+          },
+          tank: {
+            w: 54,
+            h: 58,
+            hp: 105,
+            speed: 52 + wave * 3,
+            dmg: 22,
+            cd: 0.85,
+          },
+        }[type];
+
+        enemies.push({
+          type,
+          x: fromRight ? canvas.width + 20 : -56,
+          y: GROUND_Y - specs.h,
+          w: specs.w,
+          h: specs.h,
+          vx: 0,
+          hp: Math.round(specs.hp * hpScale),
+          maxHp: Math.round(specs.hp * hpScale),
+          speed: specs.speed,
+          dmg: specs.dmg,
+          hitFlash: 0,
+          attackCooldown: specs.cd,
+          chargeWindup: 0,
+          chargeTimer: 0,
+          chargeDir: fromRight ? -1 : 1,
+          animPhase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      function shootEnemyProjectile(enemy, dir, spreadAngle = 0) {
+        const spd =
+          enemy.type === "boss" ? 265 : 240 + Math.min(140, wave * 12);
+        const baseAngle = dir === 1 ? 0 : Math.PI;
+        const ang = baseAngle + spreadAngle;
+        enemyProjectiles.push({
+          x: enemy.x + enemy.w / 2 - 6,
+          y: enemy.y + enemy.h * 0.45,
+          w: enemy.type === "boss" ? 15 : 12,
+          h: enemy.type === "boss" ? 13 : 10,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          dmg: enemy.dmg,
+          life: 3.6,
+        });
+        playTone(enemy.type === "boss" ? 220 : 300, 0.08, "square", 0.035);
+      }
+
+      function dropCoinsFromEnemy(enemy) {
+        const dropCount =
+          enemy.type === "boss"
+            ? 7
+            : enemy.type === "tank"
+              ? 3
+              : enemy.type !== "slime"
+                ? 2 + (Math.random() < 0.5 ? 1 : 0)
+                : 1 + (Math.random() < 0.35 ? 1 : 0);
+        const baseVal =
+          enemy.type === "boss"
+            ? 45
+            : enemy.type === "tank"
+              ? 28
+              : enemy.type === "demon"
+                ? 22
+                : enemy.type === "charger"
+                  ? 20
+                  : enemy.type === "ranger"
+                    ? 18
+                    : 14;
+        const valueEach = Math.max(1, Math.round(baseVal + (wave - 1) * 4));
+        const cx = enemy.x + enemy.w / 2;
+        const cy = enemy.y + enemy.h / 2;
+
+        for (let i = 0; i < dropCount; i++) {
+          coins.push({
+            x: cx - 7,
+            y: cy - 8,
+            w: 14,
+            h: 14,
+            vx: (Math.random() - 0.5) * 260 + (i - dropCount / 2) * 55,
+            vy: -280 - Math.random() * 130,
+            value: valueEach,
+            life: 14,
+            bobPhase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      function tryDropHealFromEnemy(enemy) {
+        if (enemy.type === "boss") {
+          for (let i = 0; i < 2; i++) {
+            healDrops.push({
+              x: enemy.x + enemy.w / 2 - 8 + (i === 0 ? -18 : 18),
+              y: enemy.y + 12,
+              w: 16,
+              h: 16,
+              vx: (i === 0 ? -1 : 1) * 90,
+              vy: -260,
+              heal: 25,
+              life: 15,
+              bobPhase: i,
+            });
+          }
+          return;
+        }
+
+        const lowHpBonus = player.hp / player.maxHp < 0.5 ? 0.14 : 0;
+        const baseChance =
+          enemy.type === "tank" ? 0.42 : enemy.type === "demon" ? 0.36 : 0.28;
+        const dropChance = Math.min(0.65, baseChance + lowHpBonus);
+        if (Math.random() > dropChance) return;
+
+        const cx = enemy.x + enemy.w / 2;
+        const cy = enemy.y + enemy.h / 2;
+        healDrops.push({
+          x: cx - 8,
+          y: cy - 12,
+          w: 16,
+          h: 16,
+          vx: (Math.random() - 0.5) * 160,
+          vy: -250 - Math.random() * 90,
+          heal: 18,
+          life: 15,
+          bobPhase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      function handleBossDrop(bossEnemy) {
+        const item = generateBossLoot(wave);
+        player.inventory.push(item);
+        const st = RARITY_STYLES[item.rarity];
+        const cx = bossEnemy.x + bossEnemy.w / 2;
+        const cy = bossEnemy.y + 10;
+
+        spawnBurst(cx, cy, st.color, 26);
+        floatingTexts.push({
+          x: cx,
+          y: cy - 18,
+          text: `BOSS RƠI [${item.rarity}] ${item.name}!`,
+          color: st.color,
+          life: 2.0,
+        });
+        openBossLootModal(item, bossEnemy.bossName || "BOSS");
+        syncHud();
+      }
+
+      function damageEnemy(enemy, amount, knockVx) {
+        enemy.hp -= amount;
+        enemy.vx = enemy.type !== "boss" ? knockVx : knockVx * 0.25;
+        enemy.hitFlash = 0.12;
+        spawnBurst(
+          enemy.x + enemy.w / 2,
+          enemy.y + enemy.h / 2,
+          getEquippedSkin().primary,
+          8,
+        );
+        floatingTexts.push({
+          x: enemy.x + enemy.w / 2,
+          y: enemy.y - 6,
+          text: `-${amount}`,
+          color: amount >= 80 ? "#ffd166" : "#ffffff",
+          life: 0.65,
+        });
+      }
+
+      function damagePlayer(rawAmount, knockVx) {
+        if (player.invulnTimer > 0 || gameOver || isPaused()) return;
+
+        const reduced = Math.max(
+          1,
+          Math.round(rawAmount * (1 - getArmorReductionRatio())),
+        );
+        let hpLoss = reduced;
+
+        if (player.shield > 0) {
+          if (player.shield >= hpLoss) {
+            player.shield -= hpLoss;
+            hpLoss = 0;
+          } else {
+            hpLoss -= player.shield;
+            player.shield = 0;
+            player.shieldTimer = 0;
+          }
+        }
+
+        if (hpLoss > 0 && killstreak > 0) {
+          killstreak = 0;
+          floatingTexts.push({
+            x: player.x + player.w / 2,
+            y: player.y - 26,
+            text: "STREAK LOST!",
+            color: "#ff6b8b",
+            life: 1.0,
+          });
+        }
+
+        player.hp = Math.max(0, player.hp - hpLoss);
+        player.invulnTimer = 0.75;
+        player.vx = knockVx;
+        player.vy = -220;
+        player.onGround = false;
+        shakeTimer = 0.18;
+        playTone(140, 0.18, "square", 0.06);
+        spawnBurst(
+          player.x + player.w / 2,
+          player.y + player.h / 2,
+          hpLoss > 0 ? "#ff3b5c" : "#38bdf8",
+          12,
+        );
+
+        floatingTexts.push({
+          x: player.x + player.w / 2,
+          y: player.y - 10,
+          text: hpLoss > 0 ? `-${hpLoss}` : "SHIELD BLOCK!",
+          color: hpLoss > 0 ? "#ff3b5c" : "#38bdf8",
+          life: 0.75,
+        });
+
+        if (player.hp <= 0) gameOver = true;
+        syncHud();
+      }
+
+      function spawnBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+          const spd = 80 + Math.random() * 210;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 60,
+            size: 4 + Math.floor(Math.random() * 4),
+            color,
+            life: 0.35 + Math.random() * 0.25,
+          });
+        }
+      }
+
+      function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+        return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+      }
+
+      function syncHud() {
+        const skin = getEquippedSkin();
+        const rarityInfo = RARITY_STYLES[skin.rarity] || RARITY_STYLES.COMMON;
+        const pet = getEquippedPet();
+        const petRarityInfo = RARITY_STYLES[pet.rarity] || RARITY_STYLES.COMMON;
+        const curAtk = getCurrentAtk();
+        const streakPct = Math.round(getStreakBonusRatio() * 100);
+        const armorPct = Math.round(getArmorReductionRatio() * 100);
+        const theme = getWaveTheme(wave);
+        const isBossWave = wave % 5 === 0;
+
+        hpBar.style.width = `${(player.hp / player.maxHp) * 100}%`;
+        mpBar.style.width = `${(player.mp / player.maxMp) * 100}%`;
+        hpText.textContent =
+          player.shield > 0
+            ? `${player.hp}/${player.maxHp}(+${player.shield})`
+            : `${player.hp}/${player.maxHp}`;
+        mpText.textContent = `${player.mp}/${player.maxMp}`;
+        waveText.textContent = `WAVE ${wave}${isBossWave ? " [BOSS]" : ""} · ${theme.name}`;
+        goldText.textContent = `${gold}G`;
+        menuGoldText.textContent = `${gold}G`;
+        streakText.textContent = `${killstreak} (+${streakPct}% ATK)`;
+        scoreText.textContent = score;
+        koText.textContent = koCount;
+        invOpenBtn.textContent = `INVENTORY (${player.inventory.length}) [I]`;
+
+        hudWeaponLv.textContent = `LV.${player.weaponLv}/100 · ATK ${curAtk} · ARMOR ${armorPct}%`;
+        hudWeaponLv.style.color = skin.primary;
+        hudWeaponName.textContent = `[${skin.rarity}] ${skin.name} · ${pet.name}`;
+        hudWeaponName.style.color = rarityInfo.color;
+
+        if (quest) {
+          const progText =
+            quest.type === "wave"
+              ? `Wave ${Math.min(quest.progress, quest.target)}/${quest.target}`
+              : `${Math.min(quest.progress, quest.target)}/${quest.target}`;
+          questDesc.textContent = `${quest.label} (${progText})`;
+          questReward.textContent = `Thưởng: +${quest.goldReward}G · +${quest.scoreReward} PTS`;
+        }
+
+        if (player.weaponLv >= MAX_WEAPON_LV) {
+          upgSummary.innerHTML = `Cấp: <b>LV.100 / 100 (MAX)</b><br />ATK gốc: <b>${getLevelBaseAtk(100)}</b><br />Tầm: <b>${70 + getReachBonus()}px</b> · Lưỡi: <b>${getBladeLength()}px</b>`;
+          upgOneBtn.textContent = "ĐÃ ĐẠT LV.100";
+          upgOneBtn.disabled = true;
+          upgFiveBtn.textContent = "ĐÃ ĐẠT LV.100";
+          upgFiveBtn.disabled = true;
+        } else {
+          const nextBase = getLevelBaseAtk(player.weaponLv + 1);
+          const cost1 = getUpgradeCostForLevel(player.weaponLv);
+          const bulk5 = getBulkUpgradeCost(5);
+          upgSummary.innerHTML = `Cấp: <b>LV.${player.weaponLv} / 100</b><br />ATK gốc: <b>${getLevelBaseAtk(player.weaponLv)}</b> → <b>${nextBase}</b><br />Tầm: <b>${70 + getReachBonus()}px</b> · Lưỡi: <b>${getBladeLength()}px</b>`;
+          upgOneBtn.textContent = `NÂNG +1 LV · ${cost1}G`;
+          upgOneBtn.disabled = gameOver || gold < cost1;
+          upgFiveBtn.textContent = `NÂNG +${bulk5.steps} LV · ${bulk5.cost}G`;
+          upgFiveBtn.disabled = gameOver || gold < bulk5.cost;
+        }
+
+        const hpCost = getHpUpgradeCost();
+        const armorCost = getArmorUpgradeCost();
+        tankSummary.innerHTML = `Máu tối đa: <b>${player.maxHp} HP</b><br />Giáp tổng: <b>LV.${getEffectiveArmorLv()} (-${armorPct}% sát thương)</b>`;
+        upgHpBtn.textContent = `+25 MAX HP · ${hpCost}G`;
+        upgHpBtn.disabled = gameOver || gold < hpCost;
+
+        if (player.armorLv >= MAX_ARMOR_LV) {
+          upgArmorBtn.textContent = "GIÁP TỐI ĐA";
+          upgArmorBtn.disabled = true;
+        } else {
+          upgArmorBtn.textContent = `+1 GIÁP · ${armorCost}G`;
+          upgArmorBtn.disabled = gameOver || gold < armorCost;
+        }
+
+        gachaSkinName.textContent = `[${skin.rarity}] ${skin.name} (x${skin.mult.toFixed(2)})`;
+        gachaSkinName.style.color = rarityInfo.color;
+        gachaLastResult.textContent = player.lastGachaText;
+        gachaRollBtn.textContent = `QUAY SKIN · ${GACHA_COST}G`;
+        gachaRollBtn.disabled = gameOver || gold < GACHA_COST;
+
+        petNameText.textContent = `[${pet.rarity}] ${pet.name}`;
+        petNameText.style.color = petRarityInfo.color;
+        petSupportDesc.textContent = pet.supportText;
+        petLastResult.textContent = player.lastPetGachaText;
+        petRollBtn.textContent = `QUAY PET · ${PET_GACHA_COST}G`;
+        petRollBtn.disabled = gameOver || gold < PET_GACHA_COST;
+
+        if (jackpotPromptOpen && jackpotPoolType) {
+          const nextCost =
+            jackpotPoolType === "skin" ? GACHA_COST : PET_GACHA_COST;
+          jackpotStats.innerHTML = `Gold hiện có: <b style="color:#fbbf24;">${gold}G</b> · Lượt tiếp theo: <b style="color:#e879f9;">${nextCost}G</b>`;
+          jackpotRollAgainBtn.textContent = `QUAY TIẾP (${nextCost}G)`;
+          jackpotRollAgainBtn.disabled = gameOver || gold < nextCost;
+        }
+
+        if (invOpen) {
+          renderInventoryPanel();
+        }
+      }
+
+      function update(dt) {
+        if (isPaused()) return;
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+        if (waveBannerTimer > 0)
+          waveBannerTimer = Math.max(0, waveBannerTimer - dt);
+
+        updatePet(dt);
+        updateAutoPlay();
+
+        if (!gameOver) {
+          player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+          player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+          player.skillXCooldown = Math.max(0, player.skillXCooldown - dt);
+          player.skillQCooldown = Math.max(0, player.skillQCooldown - dt);
+          player.attackTimer = Math.max(0, player.attackTimer - dt);
+          player.attackCooldown = Math.max(0, player.attackCooldown - dt);
+
+          if (player.shieldTimer > 0) {
+            player.shieldTimer = Math.max(0, player.shieldTimer - dt);
+            if (player.shieldTimer === 0) {
+              player.shield = 0;
+              syncHud();
+            }
+          }
+
+          if (player.dashTimer > 0) {
+            player.dashTimer = Math.max(0, player.dashTimer - dt);
+            player.afterimageTimer -= dt;
+            if (player.afterimageTimer <= 0) {
+              player.afterimageTimer = 0.025;
+              afterimages.push({
+                x: player.x,
+                y: player.y,
+                facing: player.facing,
+                color: getEquippedSkin().secondary,
+                life: 0.16,
+                maxLife: 0.16,
+              });
+            }
+
+            if (player.skillXCooldown > 0.6) {
+              const xDmg = Math.round(getCurrentAtk() * 1.55);
+              for (const e of enemies) {
+                if (
+                  !player.skillXHitIds.includes(e) &&
+                  rectsOverlap(
+                    player.x - 10,
+                    player.y - 6,
+                    player.w + 20,
+                    player.h + 12,
+                    e.x,
+                    e.y,
+                    e.w,
+                    e.h,
+                  )
+                ) {
+                  player.skillXHitIds.push(e);
+                  damageEnemy(e, xDmg, player.facing * 280);
+                  player.mp = Math.min(player.maxMp, player.mp + 10);
+                }
+              }
+            }
+          } else if (!autoPlay) {
+            const left = keys["KeyA"] || keys["ArrowLeft"];
+            const right = keys["KeyD"] || keys["ArrowRight"];
+            const moveDir = (right ? 1 : 0) - (left ? 1 : 0);
+            if (moveDir !== 0 && player.attackTimer <= 0)
+              player.facing = moveDir;
+            const targetVx = moveDir * 290;
+            player.vx += (targetVx - player.vx) * Math.min(1, dt * 16);
+          }
+
+          if (isMouseDown && player.attackCooldown <= 0) {
+            if (
+              lastMouseX != null &&
+              player.attackTimer <= 0 &&
+              player.dashTimer <= 0
+            ) {
+              player.facing = lastMouseX >= player.x + player.w / 2 ? 1 : -1;
+            }
+            performSlash();
+          }
+
+          player.vy += GRAVITY * dt;
+          player.x += player.vx * dt;
+          player.y += player.vy * dt;
+
+          if (player.x < 16) player.x = 16;
+          if (player.x > canvas.width - player.w - 16)
+            player.x = canvas.width - player.w - 16;
+
+          if (player.y >= GROUND_Y - player.h) {
+            player.y = GROUND_Y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+          }
+
+          if (player.onGround && Math.abs(player.vx) > 25) {
+            player.runCycle += dt * 13;
+          } else {
+            player.runCycle = 0;
+          }
+
+          if (waveToSpawn > 0) {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+              spawnEnemy();
+              waveToSpawn--;
+              spawnTimer = Math.max(0.45, 1.35 - wave * 0.06);
+            }
+          } else if (enemies.length === 0) {
+            wave++;
+            startWaveSpawns(wave);
+            waveBannerTimer = 1.9;
+            player.hp = Math.min(player.maxHp, player.hp + 15);
+            playTone(440, 0.12, "triangle", 0.05);
+            setTimeout(() => playTone(660, 0.16, "square", 0.05), 110);
+            const nextTheme = getWaveTheme(wave);
+            floatingTexts.push({
+              x: canvas.width / 2,
+              y: 120,
+              text:
+                wave % 5 === 0
+                  ? `BOSS WAVE ${wave}! CẨN THẬN!`
+                  : `WAVE ${wave} · ${nextTheme.name}! (+15 HP)`,
+              color: wave % 5 === 0 ? "#fb7185" : "#ffd166",
+              life: 1.65,
+            });
+            advanceQuestProgress("wave", wave, true);
+            syncHud();
+          }
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.animPhase += dt * 6;
+          e.hitFlash = Math.max(0, e.hitFlash - dt);
+          e.attackCooldown = Math.max(0, e.attackCooldown - dt);
+
+          const px = player.x + player.w / 2;
+          const ex = e.x + e.w / 2;
+          const dir = px >= ex ? 1 : -1;
+          const distX = Math.abs(px - ex);
+
+          let desiredVx = 0;
+          if (!gameOver) {
+            if (e.type === "boss") {
+              if (e.chargeTimer > 0) {
+                e.chargeTimer -= dt;
+                desiredVx = e.chargeDir * (e.speed * 3.6);
+              } else if (e.chargeWindup > 0) {
+                e.chargeWindup -= dt;
+                desiredVx = 0;
+                if (e.chargeWindup <= 0) {
+                  e.chargeTimer = 0.48;
+                  e.chargeDir = dir;
+                  playTone(180, 0.14, "sawtooth", 0.06);
+                }
+              } else {
+                desiredVx = dir * e.speed;
+                if (e.attackCooldown <= 0) {
+                  e.attackCooldown = 2.1;
+                  if (distX < 280 && Math.random() < 0.55) {
+                    e.chargeWindup = 0.5;
+                  } else {
+                    shootEnemyProjectile(e, dir, -0.18);
+                    shootEnemyProjectile(e, dir, 0);
+                    shootEnemyProjectile(e, dir, 0.18);
+                  }
+                }
+              }
+            } else if (e.type === "ranger") {
+              if (distX > 330) desiredVx = dir * e.speed;
+              else if (distX < 150) desiredVx = -dir * e.speed * 0.7;
+              if (
+                e.attackCooldown <= 0 &&
+                e.x > 10 &&
+                e.x < canvas.width - 30
+              ) {
+                e.attackCooldown = Math.max(1.05, 1.85 - wave * 0.05);
+                shootEnemyProjectile(e, dir, 0);
+              }
+            } else if (e.type === "charger") {
+              if (e.chargeTimer > 0) {
+                e.chargeTimer -= dt;
+                desiredVx = e.chargeDir * (e.speed * 3.1);
+              } else if (e.chargeWindup > 0) {
+                e.chargeWindup -= dt;
+                desiredVx = 0;
+                if (e.chargeWindup <= 0) {
+                  e.chargeTimer = 0.42;
+                  e.chargeDir = dir;
+                  playTone(360, 0.09, "sawtooth", 0.04);
+                }
+              } else {
+                desiredVx = dir * e.speed;
+                if (distX < 250 && e.attackCooldown <= 0) {
+                  e.attackCooldown = 2.4;
+                  e.chargeWindup = 0.45;
+                }
+              }
+            } else {
+              desiredVx = dir * e.speed;
+            }
+          }
+
+          e.vx += (desiredVx - e.vx) * Math.min(1, dt * 8);
+          e.x += e.vx * dt;
+          if (e.type === "boss")
+            e.x = Math.max(24, Math.min(canvas.width - e.w - 24, e.x));
+
+          if (
+            !gameOver &&
+            rectsOverlap(
+              player.x + 4,
+              player.y + 4,
+              player.w - 8,
+              player.h - 4,
+              e.x,
+              e.y,
+              e.w,
+              e.h,
+            )
+          ) {
+            if (e.attackCooldown <= 0 || e.chargeTimer > 0) {
+              e.attackCooldown = 0.9;
+              e.chargeTimer = 0;
+              damagePlayer(
+                e.dmg,
+                dir * (e.type === "boss" ? 340 : e.type === "tank" ? 310 : 240),
+              );
+            }
+          }
+
+          if (e.hp <= 0) {
+            koCount++;
+            killstreak++;
+            const bonusPct = Math.round(getStreakBonusRatio() * 100);
+            const pts =
+              e.type === "boss"
+                ? 950
+                : e.type === "tank"
+                  ? 320
+                  : e.type === "demon"
+                    ? 250
+                    : e.type === "charger"
+                      ? 210
+                      : e.type === "ranger"
+                        ? 190
+                        : 120;
+            score += pts + Math.min(200, killstreak * 5);
+            player.mp = Math.min(
+              player.maxMp,
+              player.mp + (e.type === "boss" ? 35 : 12),
+            );
+            dropCoinsFromEnemy(e);
+            tryDropHealFromEnemy(e);
+            const burstColor =
+              e.type === "boss"
+                ? "#fb7185"
+                : e.type === "tank"
+                  ? "#f59e0b"
+                  : e.type === "charger"
+                    ? "#fb923c"
+                    : e.type === "demon"
+                      ? "#c084fc"
+                      : e.type === "ranger"
+                        ? "#fb7185"
+                        : "#34d399";
+            spawnBurst(
+              e.x + e.w / 2,
+              e.y + e.h / 2,
+              burstColor,
+              e.type === "boss" ? 28 : 16,
+            );
+            playKillSound(e.type, killstreak);
+            if (killstreak > 0 && killstreak % 5 === 0) {
+              floatingTexts.push({
+                x: e.x + e.w / 2,
+                y: e.y - 24,
+                text: `${killstreak} STREAK! (+${bonusPct}% ATK)`,
+                color: "#ff6b8b",
+                life: 1.15,
+              });
+            }
+            enemies.splice(i, 1);
+            advanceQuestProgress("kill", 1);
+            if (e.type === "boss") {
+              shakeTimer = 0.32;
+              handleBossDrop(e);
+              break;
+            }
+            syncHud();
+          }
+        }
+
+        for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+          const proj = enemyProjectiles[i];
+          proj.life -= dt;
+          proj.x += proj.vx * dt;
+          proj.y += (proj.vy || 0) * dt;
+
+          if (
+            !gameOver &&
+            rectsOverlap(
+              player.x + 5,
+              player.y + 6,
+              player.w - 10,
+              player.h - 8,
+              proj.x,
+              proj.y,
+              proj.w,
+              proj.h,
+            )
+          ) {
+            const knockDir = proj.vx >= 0 ? 1 : -1;
+            damagePlayer(proj.dmg, knockDir * 190);
+            enemyProjectiles.splice(i, 1);
+            continue;
+          }
+          if (
+            proj.life <= 0 ||
+            proj.x < -30 ||
+            proj.x > canvas.width + 30 ||
+            proj.y > GROUND_Y
+          ) {
+            enemyProjectiles.splice(i, 1);
+          }
+        }
+
+        const magnetR = getCoinMagnetRadius();
+        const coinBonus = 1 + getPetCoinBonusRatio();
+
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const c = coins[i];
+          c.life -= dt;
+          c.bobPhase += dt * 8;
+          c.vy += GRAVITY * 0.85 * dt;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+
+          if (c.x < 16) {
+            c.x = 16;
+            c.vx = Math.abs(c.vx) * 0.6;
+          }
+          if (c.x > canvas.width - 30) {
+            c.x = canvas.width - 30;
+            c.vx = -Math.abs(c.vx) * 0.6;
+          }
+
+          if (c.y >= GROUND_Y - c.h) {
+            c.y = GROUND_Y - c.h;
+            c.vy = 0;
+            c.vx *= 0.82;
+          }
+
+          const pcx = player.x + player.w / 2;
+          const pcy = player.y + player.h / 2;
+          const ccx = c.x + c.w / 2;
+          const ccy = c.y + c.h / 2;
+          const dist = Math.hypot(pcx - ccx, pcy - ccy);
+
+          if (!gameOver && dist < magnetR) {
+            const pullAngle = Math.atan2(pcy - ccy, pcx - ccx);
+            c.vx += Math.cos(pullAngle) * 1250 * dt;
+            c.vy += Math.sin(pullAngle) * 1250 * dt;
+          }
+
+          if (
+            !gameOver &&
+            rectsOverlap(
+              player.x - 4,
+              player.y,
+              player.w + 8,
+              player.h,
+              c.x,
+              c.y,
+              c.w,
+              c.h,
+            )
+          ) {
+            const gained = Math.max(1, Math.round(c.value * coinBonus));
+            gold += gained;
+            playTone(980, 0.07, "sine", 0.05);
+            floatingTexts.push({
+              x: ccx,
+              y: c.y - 6,
+              text: `+${gained}G`,
+              color: "#fbbf24",
+              life: 0.7,
+            });
+            coins.splice(i, 1);
+            advanceQuestProgress("coin", 1);
+            syncHud();
+            continue;
+          }
+          if (c.life <= 0) coins.splice(i, 1);
+        }
+
+        for (let i = healDrops.length - 1; i >= 0; i--) {
+          const h = healDrops[i];
+          h.life -= dt;
+          h.bobPhase += dt * 7;
+          h.vy += GRAVITY * 0.82 * dt;
+          h.x += h.vx * dt;
+          h.y += h.vy * dt;
+
+          if (h.x < 16) {
+            h.x = 16;
+            h.vx = Math.abs(h.vx) * 0.6;
+          }
+          if (h.x > canvas.width - 32) {
+            h.x = canvas.width - 32;
+            h.vx = -Math.abs(h.vx) * 0.6;
+          }
+
+          if (h.y >= GROUND_Y - h.h) {
+            h.y = GROUND_Y - h.h;
+            h.vy = 0;
+            h.vx *= 0.8;
+          }
+
+          if (
+            !gameOver &&
+            rectsOverlap(
+              player.x - 4,
+              player.y,
+              player.w + 8,
+              player.h,
+              h.x,
+              h.y,
+              h.w,
+              h.h,
+            )
+          ) {
+            const healed = Math.min(player.maxHp - player.hp, h.heal);
+            player.hp = Math.min(player.maxHp, player.hp + h.heal);
+            playTone(540, 0.08, "sine", 0.05);
+            setTimeout(() => playTone(780, 0.1, "triangle", 0.05), 60);
+            spawnBurst(h.x + h.w / 2, h.y + h.h / 2, "#4ade80", 10);
+            floatingTexts.push({
+              x: h.x + h.w / 2,
+              y: h.y - 8,
+              text: healed > 0 ? `+${healed} HP` : "FULL HP",
+              color: "#4ade80",
+              life: 0.85,
+            });
+            healDrops.splice(i, 1);
+            syncHud();
+            continue;
+          }
+          if (h.life <= 0) healDrops.splice(i, 1);
+        }
+
+        for (let i = afterimages.length - 1; i >= 0; i--) {
+          afterimages[i].life -= dt;
+          if (afterimages[i].life <= 0) afterimages.splice(i, 1);
+        }
+        for (let i = slashEffects.length - 1; i >= 0; i--) {
+          slashEffects[i].life -= dt;
+          if (slashEffects[i].life <= 0) slashEffects.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += 520 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          floatingTexts[i].y -= 36 * dt;
+          floatingTexts[i].life -= dt;
+          if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      function drawBackground() {
+        const theme = getWaveTheme(wave);
+        const tSec = performance.now() * 0.001;
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        skyGrad.addColorStop(0, theme.skyTop);
+        skyGrad.addColorStop(0.65, theme.skyMid);
+        skyGrad.addColorStop(1, theme.skyBot);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, canvas.width, GROUND_Y);
+
+        ctx.fillStyle = theme.celestialHalo;
+        ctx.beginPath();
+        ctx.arc(714, 78, 66, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = theme.celestialFill;
+        ctx.fillRect(690, 54, 48, 48);
+        if (wave % 2 === 1) {
+          ctx.fillStyle = theme.celestialCut;
+          ctx.fillRect(718, 54, 20, 20);
+        }
+
+        const stars = [
+          [65, 48],
+          [140, 102],
+          [225, 64],
+          [335, 44],
+          [420, 95],
+          [505, 52],
+          [565, 110],
+          [795, 124],
+        ];
+        for (let i = 0; i < stars.length; i++) {
+          const [sx, sy] = stars[i];
+          ctx.fillStyle =
+            (i + Math.floor(tSec * 2.2)) % 2 === 0 ? "#f8fafc" : "#64748b";
+          ctx.fillRect(sx, sy, 3, 3);
+        }
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
+        for (let c = 0; c < 3; c++) {
+          const cx =
+            ((tSec * (14 + c * 5) + c * 290) % (canvas.width + 140)) - 90;
+          const cy = 62 + c * 34;
+          ctx.fillRect(Math.round(cx), cy, 64, 10);
+          ctx.fillRect(Math.round(cx + 12), cy - 6, 38, 6);
+        }
+
+        ctx.fillStyle = theme.mountainFar;
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.lineTo(175, 210);
+        ctx.lineTo(360, GROUND_Y);
+        ctx.lineTo(590, 190);
+        ctx.lineTo(860, 245);
+        ctx.lineTo(860, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = theme.mountainNear;
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.lineTo(115, 255);
+        ctx.lineTo(275, GROUND_Y);
+        ctx.lineTo(485, 225);
+        ctx.lineTo(685, 275);
+        ctx.lineTo(860, 235);
+        ctx.lineTo(860, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        const pillars = [110, 425, 740];
+        for (const px of pillars) {
+          ctx.fillStyle = theme.pillar;
+          ctx.fillRect(px, GROUND_Y - 72, 16, 72);
+          ctx.fillStyle = theme.pillarCap;
+          ctx.fillRect(px - 4, GROUND_Y - 78, 24, 6);
+        }
+
+        ctx.fillStyle = theme.ground;
+        ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+        ctx.fillStyle = theme.grassTop;
+        ctx.fillRect(0, GROUND_Y, canvas.width, 6);
+        ctx.fillStyle = theme.grassMid;
+        ctx.fillRect(0, GROUND_Y + 6, canvas.width, 4);
+        ctx.fillStyle = theme.grassBot;
+        ctx.fillRect(0, GROUND_Y + 10, canvas.width, 3);
+
+        ctx.fillStyle = theme.tile;
+        for (let gx = 0; gx < canvas.width; gx += 40) {
+          ctx.fillRect(gx + 4, GROUND_Y + 20, 28, 8);
+          ctx.fillRect(gx + 16, GROUND_Y + 42, 24, 8);
+        }
+      }
+
+      function drawShadows() {
+        ctx.fillStyle = "rgba(5, 8, 16, 0.45)";
+        const pHeightAboveGround = Math.max(
+          0,
+          GROUND_Y - (player.y + player.h),
+        );
+        const pShadowW = Math.max(14, 34 - pHeightAboveGround * 0.12);
+        ctx.fillRect(
+          Math.round(player.x + player.w / 2 - pShadowW / 2),
+          GROUND_Y + 2,
+          Math.round(pShadowW),
+          5,
+        );
+
+        for (const e of enemies) {
+          ctx.fillRect(
+            Math.round(e.x + 4),
+            GROUND_Y + 2,
+            e.w - 8,
+            e.type === "boss" ? 7 : 5,
+          );
+        }
+      }
+
+      function drawCoins() {
+        for (const c of coins) {
+          const x = Math.round(c.x);
+          const y = Math.round(c.y + Math.sin(c.bobPhase) * 2);
+          ctx.fillStyle = "#d97706";
+          ctx.fillRect(x, y, c.w, c.h);
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillRect(x + 2, y + 2, c.w - 4, c.h - 4);
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(x + 5, y + 4, 3, 6);
+        }
+      }
+
+      function drawHealDrops() {
+        for (const h of healDrops) {
+          const x = Math.round(h.x);
+          const y = Math.round(h.y + Math.sin(h.bobPhase) * 2.5);
+          ctx.fillStyle = "#064e3b";
+          ctx.fillRect(x, y, h.w, h.h);
+          ctx.fillStyle = "#22c55e";
+          ctx.fillRect(x + 2, y + 2, h.w - 4, h.h - 4);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x + 6, y + 3, 4, 10);
+          ctx.fillRect(x + 3, y + 6, 10, 4);
+        }
+      }
+
+      function drawPet() {
+        const pet = getEquippedPet();
+        const px = Math.round(petState.x);
+        const py = Math.round(petState.y);
+        const wingFlap = Math.sin(petState.bobPhase * 2) * 3.5;
+
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.beginPath();
+        ctx.arc(px + 10, py + 10, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = pet.color;
+        ctx.fillRect(px + 2, py + 2, 16, 16);
+        ctx.fillStyle = pet.accent;
+        ctx.fillRect(px + 6, py + 6, 8, 8);
+
+        ctx.fillStyle = pet.color;
+        ctx.fillRect(px - 5, py + 3 + wingFlap, 6, 9);
+        ctx.fillRect(px + 19, py + 3 - wingFlap, 6, 9);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(px + 6, py + 7, 2, 3);
+        ctx.fillRect(px + 12, py + 7, 2, 3);
+        ctx.restore();
+      }
+
+      function drawAfterimages() {
+        for (const a of afterimages) {
+          ctx.save();
+          ctx.globalAlpha = (a.life / a.maxLife) * 0.45;
+          ctx.fillStyle = a.color;
+          ctx.fillRect(Math.round(a.x), Math.round(a.y), player.w, player.h);
+          ctx.restore();
+        }
+      }
+
+      function drawPixelPlayer() {
+        if (
+          player.invulnTimer > 0 &&
+          Math.floor(player.invulnTimer * 20) % 2 === 0
+        )
+          return;
+
+        const skin = getEquippedSkin();
+        const bladeLen = getBladeLength();
+        const x = Math.round(player.x);
+        const y = Math.round(player.y);
+        const bob = player.onGround
+          ? Math.abs(Math.sin(player.runCycle)) * -3
+          : -2;
+        const legSwing = player.onGround ? Math.sin(player.runCycle) * 6 : 4;
+        const scarfWave = Math.sin(performance.now() * 0.012) * 3;
+
+        ctx.save();
+        if (player.facing === -1) {
+          ctx.translate(x + player.w, 0);
+          ctx.scale(-1, 1);
+          ctx.translate(-x, 0);
+        }
+
+        if (player.shield > 0) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x - 6, y - 6 + bob, player.w + 12, player.h + 12);
+        }
+
+        if (autoPlay) {
+          ctx.strokeStyle = "rgba(52, 211, 153, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x - 4, y - 4 + bob, player.w + 8, player.h + 8);
+        }
+
+        ctx.fillStyle = "#be123c";
+        ctx.fillRect(x + 3, y + 17 + bob, 11, 18);
+        ctx.fillStyle = "#ff2e55";
+        ctx.fillRect(x - 7, y + 20 + bob + scarfWave, 13, 8);
+        ctx.fillRect(x - 11, y + 25 + bob - scarfWave * 0.6, 8, 5);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(x + 9 + legSwing, y + 40, 7, 16);
+        ctx.fillRect(x + 20 - legSwing, y + 40, 7, 16);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(x + 9 + legSwing, y + 51, 7, 5);
+        ctx.fillRect(x + 20 - legSwing, y + 51, 7, 5);
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(x + 8, y + 18 + bob, 20, 22);
+        ctx.fillStyle = "#60a5fa";
+        ctx.fillRect(x + 9, y + 19 + bob, 6, 10);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(x + 16, y + 18 + bob, 4, 22);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(x + 8, y + 36 + bob, 20, 4);
+
+        ctx.fillStyle = "#fde2c4";
+        ctx.fillRect(x + 9, y + 4 + bob, 18, 15);
+        ctx.fillStyle = "#e8b896";
+        ctx.fillRect(x + 9, y + 16 + bob, 18, 3);
+
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(x + 20, y + 9 + bob, 5, 6);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(x + 20, y + 12 + bob, 5, 3);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 21, y + 9 + bob, 2, 2);
+
+        ctx.fillStyle = "#0891b2";
+        ctx.fillRect(x + 5, y + 2 + bob, 25, 7);
+        ctx.fillStyle = "#22d3ee";
+        ctx.fillRect(x + 7, y - 1 + bob, 22, 7);
+        ctx.fillStyle = "#a5f3fc";
+        ctx.fillRect(x + 10, y + bob, 14, 3);
+        ctx.fillRect(x + 4, y + 4 + bob, 6, 10);
+        ctx.fillRect(x + 25, y + 5 + bob, 5, 8);
+
+        const swordAngle = player.attackTimer > 0 ? 0.58 : -0.25;
+        ctx.save();
+        ctx.translate(x + 27, y + 27 + bob);
+        ctx.rotate(swordAngle);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(-1, -5, 8, 10);
+        ctx.fillStyle = skin.secondary;
+        ctx.fillRect(7, -3, bladeLen, 6);
+        ctx.fillStyle = skin.primary;
+        ctx.fillRect(8, -2, bladeLen - 2, 3);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(10, -1, Math.max(8, bladeLen - 6), 2);
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawEnemies() {
+        for (const e of enemies) {
+          const x = Math.round(e.x);
+          const y = Math.round(e.y);
+          const bounce = Math.abs(Math.sin(e.animPhase)) * 4;
+
+          if (e.type === "boss") {
+            ctx.fillStyle =
+              e.hitFlash > 0
+                ? "#ffffff"
+                : e.chargeWindup > 0
+                  ? "#fde047"
+                  : "#991b1b";
+            ctx.fillRect(x + 4, y + 14, e.w - 8, e.h - 14);
+            ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : "#ef4444";
+            ctx.fillRect(x + 10, y + 18, e.w - 20, e.h - 24);
+
+            ctx.fillStyle = "#fbbf24";
+            ctx.fillRect(x + 6, y + 2, 10, 12);
+            ctx.fillRect(x + e.w - 16, y + 2, 10, 12);
+            ctx.fillRect(x + e.w / 2 - 6, y + 4, 12, 10);
+
+            ctx.fillStyle = "#fef08a";
+            ctx.fillRect(x + 16, y + 28, 10, 7);
+            ctx.fillRect(x + e.w - 26, y + 28, 10, 7);
+            ctx.fillStyle = "#111827";
+            ctx.fillRect(x + 19, y + 30, 4, 4);
+            ctx.fillRect(x + e.w - 23, y + 30, 4, 4);
+          } else if (e.type === "slime") {
+            ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : "#10b981";
+            ctx.fillRect(x + 2, y + 8 + bounce, e.w - 4, e.h - 8 - bounce);
+            ctx.fillRect(x + 6, y + 2 + bounce, e.w - 12, 8);
+            ctx.fillStyle = "#6ee7b7";
+            ctx.fillRect(x + 8, y + 10 + bounce, 6, 4);
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(x + 10, y + 14 + bounce, 4, 6);
+            ctx.fillRect(x + 24, y + 14 + bounce, 4, 6);
+          } else if (e.type === "ranger") {
+            ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : "#be123c";
+            ctx.fillRect(x + 4, y + 12, e.w - 8, e.h - 12);
+            ctx.fillStyle = "#fbbf24";
+            ctx.fillRect(x + 8, y + 2, e.w - 16, 10);
+            ctx.fillRect(x + 4, y + 8, e.w - 8, 4);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fillRect(x + 10, y + 18, 5, 5);
+            ctx.fillRect(x + 22, y + 18, 5, 5);
+          } else if (e.type === "charger") {
+            ctx.fillStyle =
+              e.hitFlash > 0
+                ? "#ffffff"
+                : e.chargeWindup > 0
+                  ? "#fef08a"
+                  : "#ea580c";
+            ctx.fillRect(x + 2, y + 6, e.w - 4, e.h - 6);
+            ctx.fillStyle = "#fed7aa";
+            ctx.fillRect(x + 6, y + 2, e.w - 12, 6);
+            ctx.fillStyle = "#111827";
+            ctx.fillRect(x + 9, y + 13, 6, 5);
+            ctx.fillRect(x + 27, y + 13, 6, 5);
+          } else if (e.type === "tank") {
+            ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : "#475569";
+            ctx.fillRect(x + 2, y + 4, e.w - 4, e.h - 4);
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(x + 6, y + 8, e.w - 12, 12);
+            ctx.fillStyle = "#f59e0b";
+            ctx.fillRect(x + 12, y + 24, 7, 6);
+            ctx.fillRect(x + e.w - 19, y + 24, 7, 6);
+          } else {
+            ctx.fillStyle = e.hitFlash > 0 ? "#ffffff" : "#7e22ce";
+            ctx.fillRect(x + 4, y + 10, e.w - 8, e.h - 10);
+            ctx.fillStyle = "#f43f5e";
+            ctx.fillRect(x + 6, y + 2, 6, 8);
+            ctx.fillRect(x + e.w - 12, y + 2, 6, 8);
+            ctx.fillStyle = "#fef08a";
+            ctx.fillRect(x + 10, y + 18, 5, 4);
+            ctx.fillRect(x + e.w - 15, y + 18, 5, 4);
+          }
+
+          if (e.type !== "boss" && e.hp < e.maxHp) {
+            ctx.fillStyle = "#090d16";
+            ctx.fillRect(x, y - 10, e.w, 5);
+            ctx.fillStyle = "#ef4444";
+            ctx.fillRect(x, y - 10, Math.max(0, (e.hp / e.maxHp) * e.w), 5);
+          }
+        }
+
+        for (const proj of enemyProjectiles) {
+          const px = Math.round(proj.x);
+          const py = Math.round(proj.y);
+          ctx.fillStyle = "#f43f5e";
+          ctx.fillRect(px, py, proj.w, proj.h);
+          ctx.fillStyle = "#fde047";
+          ctx.fillRect(px + 3, py + 2, proj.w - 6, proj.h - 4);
+        }
+      }
+
+      function drawEffects() {
+        for (const s of slashEffects) {
+          const alpha = s.life / s.maxLife;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          if (s.ultimate) {
+            ctx.strokeStyle = "#ffd166";
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 185 * (1.25 - alpha * 0.4), 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = s.primary;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 128 * (1.25 - alpha * 0.4), 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            const r = (s.big ? 62 : 46) + (s.reachBonus || 0) * 0.45;
+            ctx.strokeStyle = s.big ? "#ffd166" : s.primary;
+            ctx.lineWidth = s.big ? 8 : 5;
+            ctx.beginPath();
+            if (s.dir === 1) {
+              ctx.arc(s.x - 10, s.y, r, -0.9, 0.9);
+            } else {
+              ctx.arc(s.x + 10, s.y, r, Math.PI - 0.9, Math.PI + 0.9);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        for (const p of particles) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+
+        for (const ft of floatingTexts) {
+          ctx.fillStyle = ft.color;
+          ctx.font = "bold 15px 'Courier New', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+        }
+
+        const activeBoss = enemies.find((en) => en.type === "boss");
+        if (activeBoss && !gameOver) {
+          const bw = 420;
+          const bx = Math.round((canvas.width - bw) / 2);
+          const by = 14;
+          ctx.save();
+          ctx.fillStyle = "rgba(10, 12, 24, 0.88)";
+          ctx.fillRect(bx - 4, by - 4, bw + 8, 28);
+          ctx.strokeStyle = "#fb7185";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx - 4, by - 4, bw + 8, 28);
+
+          ctx.fillStyle = "#29121d";
+          ctx.fillRect(bx, by + 10, bw, 10);
+          ctx.fillStyle = "#f43f5e";
+          ctx.fillRect(
+            bx,
+            by + 10,
+            Math.max(0, (activeBoss.hp / activeBoss.maxHp) * bw),
+            10,
+          );
+
+          ctx.fillStyle = "#fde047";
+          ctx.font = "bold 11px 'Courier New', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            `BOSS: ${activeBoss.bossName} (${activeBoss.hp}/${activeBoss.maxHp})`,
+            canvas.width / 2,
+            by + 7,
+          );
+          ctx.restore();
+        }
+
+        if (!gameOver) {
+          ctx.save();
+          ctx.fillStyle = "rgba(11, 16, 30, 0.82)";
+          ctx.fillRect(canvas.width - 178, 14, 162, 42);
+          ctx.strokeStyle = "#3c4c7d";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(canvas.width - 178, 14, 162, 42);
+
+          ctx.font = "bold 11px 'Courier New', monospace";
+          ctx.textAlign = "left";
+          ctx.fillStyle = player.skillXCooldown <= 0 ? "#38bdf8" : "#94a3b8";
+          ctx.fillText(
+            player.skillXCooldown <= 0
+              ? "[X] LƯỚT CHÉM: READY"
+              : `[X] LƯỚT CHÉM: ${player.skillXCooldown.toFixed(1)}s`,
+            canvas.width - 168,
+            31,
+          );
+
+          ctx.fillStyle = player.skillQCooldown <= 0 ? "#4ade80" : "#94a3b8";
+          ctx.fillText(
+            player.skillQCooldown <= 0
+              ? "[Q] KHIÊN & HP: READY"
+              : `[Q] KHIÊN & HP: ${player.skillQCooldown.toFixed(1)}s`,
+            canvas.width - 168,
+            47,
+          );
+          ctx.restore();
+        }
+
+        if (!gameOver && killstreak >= 3) {
+          const bonusPct = Math.round(getStreakBonusRatio() * 100);
+          ctx.save();
+          ctx.fillStyle = "rgba(18, 12, 28, 0.78)";
+          ctx.fillRect(16, 16, 198, 44);
+          ctx.strokeStyle = "#ff6b8b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(16, 16, 198, 44);
+
+          ctx.fillStyle = "#ff6b8b";
+          ctx.font = "bold 14px 'Courier New', monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(`KILLSTREAK: ${killstreak}x`, 26, 35);
+
+          ctx.fillStyle = "#ffd166";
+          ctx.font = "bold 12px 'Courier New', monospace";
+          ctx.fillText(`DAMAGE BONUS: +${bonusPct}%`, 26, 52);
+          ctx.restore();
+        }
+
+        if (!gameOver && waveBannerTimer > 0) {
+          const theme = getWaveTheme(wave);
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, waveBannerTimer);
+          ctx.fillStyle = "rgba(10, 14, 26, 0.82)";
+          ctx.fillRect(canvas.width / 2 - 205, 54, 410, 46);
+          ctx.strokeStyle = wave % 5 === 0 ? "#fb7185" : "#ffd166";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(canvas.width / 2 - 205, 54, 410, 46);
+
+          ctx.fillStyle = wave % 5 === 0 ? "#fb7185" : "#ffd166";
+          ctx.font = "bold 17px 'Courier New', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            wave % 5 === 0
+              ? `BOSS WAVE ${wave} · ${theme.name}`
+              : `WAVE ${wave} · ${theme.name}`,
+            canvas.width / 2,
+            83,
+          );
+          ctx.restore();
+        }
+      }
+
+      function drawGameOver() {
+        if (!gameOver) return;
+        ctx.fillStyle = "rgba(8, 11, 20, 0.8)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff3b5c";
+        ctx.font = "bold 36px 'Courier New', monospace";
+        ctx.fillText("YOU FELL IN BATTLE", canvas.width / 2, 170);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 16px 'Courier New', monospace";
+        ctx.fillText(
+          `WAVE: ${wave}  |  GOLD: ${gold}G  |  SCORE: ${score}`,
+          canvas.width / 2,
+          215,
+        );
+
+        ctx.fillStyle = "#ffd166";
+        ctx.fillText(
+          "Click chuột hoặc nhấn [R] / [Space] để chơi lại",
+          canvas.width / 2,
+          265,
+        );
+      }
+
+      function render() {
+        ctx.save();
+        if (shakeTimer > 0) {
+          const mag = shakeTimer * 28;
+          ctx.translate(
+            (Math.random() - 0.5) * mag,
+            (Math.random() - 0.5) * mag,
+          );
+        }
+        drawBackground();
+        drawShadows();
+        drawCoins();
+        drawHealDrops();
+        drawAfterimages();
+        drawEnemies();
+        drawPet();
+        drawPixelPlayer();
+        drawEffects();
+        drawGameOver();
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      buildMenuStaticUI();
+      resetGame();
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
